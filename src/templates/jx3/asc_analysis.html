@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>阿史那承庆 · 聚邪承伤</title>
+  <style>
+    @font-face { font-family: Harmony; src: url("{{ font }}"); font-display: block; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #fff; color: #2c3e50; font-family: Harmony, "Microsoft YaHei", sans-serif; }
+    .asc-report { width: 1000px; padding: 24px; background: #fff; }
+    .report-header { padding: 20px 24px; margin-bottom: 20px; background: #f8f9fa; border: 1px solid #e7ebef; border-radius: 4px; }
+    .heading-line { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .report-title { margin: 0; font-size: 30px; line-height: 1.3; }
+    .report-subtitle { margin: 8px 0 0; color: #666; font-size: 18px; }
+    .report-rule { margin: 15px 0 0; color: #666; font-size: 16px; }
+    .report-rule strong { color: #2c3e50; }
+    .file-prefix { padding: 5px 9px; background: #e8f4ff; border-radius: 4px; color: #2c7be5; font-size: 16px; }
+    .round-block { margin-bottom: 22px; border: 1px solid #e7ebef; border-radius: 4px; overflow: hidden; }
+    .round-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 14px 18px; background: #f8f9fa; }
+    .round-title { display: inline; margin: 0; font-size: 23px; }
+    .round-time { display: inline-block; margin-left: 15px; color: #666; font-size: 15px; }
+    .round-result { color: #666; font-size: 17px; }
+    .round-result strong { color: #27835c; font-size: 23px; }
+    .round-result.failed strong { color: #c43d3d; }
+    .round-result.unknown strong { color: #a96917; }
+    .round-message { padding: 10px 18px; border-top: 1px solid #e7ebef; background: #fff7f7; color: #a83232; font-size: 15px; }
+    .round-message.unknown { color: #946318; background: #fff8ec; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th { padding: 11px 14px; background: #f8f9fa; color: #666; font-size: 16px; text-align: left; font-weight: normal; }
+    td { padding: 15px 14px; border-top: 1px solid #e7ebef; vertical-align: middle; }
+    .target-column { width: 216px; }
+    .count-column { width: 116px; text-align: center; }
+    .result-column { width: 132px; text-align: center; }
+    .player { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .player img { width: 36px; height: 36px; border-radius: 6px; flex: 0 0 auto; }
+    .player-name { color: #2c3e50; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+    .target-player .player-name { font-weight: 600; font-size: 19px; }
+    .player-server { display: block; margin-top: 2px; color: #8a9199; font-size: 12px; line-height: 1.3; }
+    .helpers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+    .helpers .player img { width: 28px; height: 28px; border-radius: 5px; }
+    .helpers .player-name { font-size: 16px; }
+    .count-number { font-size: 27px; line-height: 1.2; font-weight: 700; color: #27835c; }
+    .count-unit { font-size: 15px; color: #777; margin-left: 4px; }
+    .seats { display: flex; align-items: center; justify-content: center; gap: 4px; height: 15px; margin: 5px 0 3px; }
+    .seat { width: 9px; height: 9px; border: 1px solid #27835c; background: #62b98d; border-radius: 50%; }
+    .seat.target-seat { background: #2c7be5; border-color: #2c7be5; }
+    .seat.missing { background: #fff; border: 1px dashed #c43d3d; }
+    .extra-count { color: #777; font-size: 11px; margin-left: 1px; }
+    .count-caption { color: #8a9199; font-size: 12px; }
+    .verdict { display: inline-block; padding: 5px 9px; border-radius: 4px; color: #27835c; background: #e8f5ee; font-size: 16px; white-space: nowrap; }
+    .verdict.failed { color: #c43d3d; background: #fdeaea; }
+    .verdict.unknown { color: #a96917; background: #fff0d8; }
+    .result-detail { display: block; margin-top: 6px; font-size: 13px; color: #8a9199; }
+    tr.failed td { background: #fff8f8; }
+    tr.failed .count-number { color: #c43d3d; }
+    tr.failed .result-detail { color: #c43d3d; }
+    .devour { margin-top: 10px; color: #ba4848; font-size: 13px; }
+    .unobserved { color: #888; font-size: 15px; }
+    .report-footer { margin-top: 20px; padding: 15px; color: #777; background: #f0f0f0; font-size: 20px; text-align: center; }
+    .empty { padding: 28px; color: #777; font-size: 18px; text-align: center; }
+    .map-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 17px 18px 0; }
+    .map-heading h3 { margin: 0; font-size: 20px; font-weight: 600; }
+    .map-meta { color: #888; font-size: 13px; }
+    .position-map { display: block; width: 100%; height: auto; }
+    .position-map .map-axis { stroke: #dde3e9; stroke-width: 1; stroke-dasharray: 4 5; }
+    .position-map .map-guide { stroke: #e4e9ee; stroke-width: 1; }
+    .position-map .map-leader { stroke: #9cb9aa; stroke-width: 1.5; fill: none; }
+    .position-map .map-leader.failed { stroke: #d39494; }
+    .map-anchor { fill: #fff; stroke: #27835c; stroke-width: 2; }
+    .map-anchor.failed { stroke: #c43d3d; }
+    .map-anchor.unknown { stroke: #a96917; }
+    .map-anchor.inferred { stroke-dasharray: 3 2; }
+    .map-id { font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: #27835c; }
+    .map-id.failed { fill: #c43d3d; }
+    .map-label { height: 76px; padding: 10px 12px; border: 1px solid #b9dcca; border-radius: 6px; background: #f8fcfa; }
+    .map-label.failed { border-color: #e5b1b1; background: #fff6f6; }
+    .map-label.unknown { border-color: #e3d0aa; background: #fffaf2; }
+    .map-label .player { gap: 7px; align-items: flex-start; }
+    .map-label img { width: 25px; height: 25px; border-radius: 4px; }
+    .map-player-name { color: #2c3e50; font-size: 15px; line-height: 19px; overflow-wrap: anywhere; }
+    .map-player-result { color: #27835c; font-size: 13px; margin-top: 4px; }
+    .map-label.failed .map-player-result { color: #c43d3d; font-weight: 600; }
+    .map-legend { padding: 0 18px 15px; color: #777; font-size: 13px; line-height: 1.8; }
+    .legend-dot { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border: 1px solid #27835c; background: #e8f5ee; border-radius: 50%; }
+    .legend-dot.bad { margin-left: 14px; border-color: #c43d3d; background: #fdeaea; }
+    .legend-dot.inferred { margin-left: 14px; border-color: #777; border-style: dashed; background: #fff; }
+    .target-with-index { display: flex; align-items: center; gap: 9px; }
+    .circle-index { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid #b9dcca; color: #27835c; border-radius: 50%; font-size: 13px; }
+    .failed .circle-index { border-color: #e5b1b1; color: #c43d3d; }
+  </style>
+</head>
+<body>
+{% macro player(person, target=false) -%}
+<div class="player{% if target %} target-player{% endif %}">
+  <img src="{{ person.icon }}" alt="{{ person.kungfu }}">
+  <div><span class="player-name">{{ person.name }}</span>{% if person.server %}<span class="player-server">{{ person.server }}</span>{% endif %}</div>
+</div>
+{%- endmacro %}
+<main class="asc-report style2-report">
+  <header class="report-header">
+    <div class="heading-line"><h1 class="report-title">阿史那承庆 · 聚邪承伤</h1><span class="file-prefix">ASC-</span></div>
+    <p class="report-subtitle">25人英雄洛阳之战　{{ report.log_time }}</p>
+    <p class="report-rule">每轮点名 <strong>5 人</strong>，每圈至少 <strong>4 人</strong> 承伤，含点名本人。</p>
+  </header>
+  {% for round in report.rounds %}
+  <section class="round-block">
+    <div class="round-head">
+      <div><h2 class="round-title">第 {{ round.order }} 轮</h2><span class="round-time">{{ round.wall_time }}　战斗 {{ round.battle_time }}</span></div>
+      <span class="round-result {{ round.state }}"><strong>{{ round.successful_circle_count }} / 5</strong> 圈承伤成功</span>
+    </div>
+    {% if round.warning %}<div class="round-message {{ round.state }}">{{ round.warning }}</div>{% endif %}
+    {% if layout in ['positions', 'map'] %}
+    <div class="map-heading"><h3>结算时的实际点位</h3><span class="map-meta">{{ round.map.nodes|length }} / {{ round.target_count }} 圈有位置{% if round.map.inferred %} · {{ round.map.inferred }} 圈由邪渊坐标推定{% endif %}</span></div>
+    {% if round.map.nodes %}
+    <svg class="position-map" viewBox="0 0 {{ round.map.width }} {{ round.map.height }}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="按实际日志坐标等比例绘制的聚邪圈位置">
+      {% if round.map.boss %}
+      <line class="map-axis" x1="28" y1="{{ round.map.boss.y }}" x2="924" y2="{{ round.map.boss.y }}" />
+      <line class="map-axis" x1="{{ round.map.boss.x }}" y1="22" x2="{{ round.map.boss.x }}" y2="518" />
+      {% if round.map.rotation == 0 %}<text x="921" y="{{ round.map.boss.y - 8 }}" text-anchor="end" fill="#a0a8b0" font-size="11">+X</text>
+      <text x="{{ round.map.boss.x + 8 }}" y="30" fill="#a0a8b0" font-size="11">+Y</text>
+      {% endif %}
+      {% endif %}
+      {% for node in round.map.nodes %}
+      <line class="map-guide" x1="{{ round.map.boss.x if round.map.boss else node.x }}" y1="{{ round.map.boss.y if round.map.boss else node.y }}" x2="{{ node.x }}" y2="{{ node.y }}" />
+      <line class="map-leader {{ node.state }}" x1="{{ node.x }}" y1="{{ node.y }}" x2="{{ node.leader_x }}" y2="{{ node.leader_y }}" />
+      {% endfor %}
+      {% if round.map.boss %}
+      <circle cx="{{ round.map.boss.x }}" cy="{{ round.map.boss.y }}" r="27" fill="#f0f3f6" stroke="#8292a2" stroke-width="1.5" />
+      <text x="{{ round.map.boss.x }}" y="{{ round.map.boss.y + 5 }}" fill="#596b7c" font-size="15" text-anchor="middle">首领</text>
+      <text x="{{ round.map.boss.x }}" y="{{ round.map.boss.y + 50 }}" fill="#596b7c" font-size="14" text-anchor="middle">阿史那承庆</text>
+      {% endif %}
+      {% for node in round.map.nodes %}
+      {% if node.state == 'failed' %}<circle cx="{{ node.x }}" cy="{{ node.y }}" r="25" fill="#fdeaea" />{% endif %}
+      <circle class="map-anchor {{ node.state }}{% if node.inferred %} inferred{% endif %}" cx="{{ node.x }}" cy="{{ node.y }}" r="14" />
+      <text class="map-id {{ node.state }}" x="{{ node.x }}" y="{{ node.y }}">{{ node.order }}</text>
+      <foreignObject x="{{ node.label_x }}" y="{{ node.label_y }}" width="192" height="78">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="map-label {{ node.state }}">
+          <div class="player"><img src="{{ node.target.icon }}" alt="{{ node.target.kungfu }}"><div><div class="map-player-name">{{ node.order }} · {{ node.target.name }}</div><div class="map-player-result">{{ node.player_count }} 人 · {% if node.success is true %}承伤成功{% elif node.success is false %}{{ node.detail }}{% else %}结果未确认{% endif %}</div></div></div>
+        </div>
+      </foreignObject>
+      {% endfor %}
+    </svg>
+    {% else %}<div class="empty">本轮缺少可定位的坐标记录</div>{% endif %}
+    <div class="map-legend"><span class="legend-dot"></span>成功<span class="legend-dot bad"></span>失败<span class="legend-dot inferred"></span>位置由邪渊坐标推定{% if not round.map.boss and round.map.nodes %}<br>缺少首领坐标，仅显示各圈的相对位置。{% endif %}{% if round.map.missing %}<br>缺少位置：{{ round.map.missing|join('、') }}{% endif %}</div>
+    {% endif %}
+    {% if layout != 'map' %}<table>
+      <thead><tr><th class="target-column">点名玩家</th><th class="count-column">承伤人数</th><th>其他承伤玩家</th><th class="result-column">结果</th></tr></thead>
+      <tbody>
+      {% for circle in round.circles %}
+      <tr class="{{ circle.state }}">
+        <td>{% if layout == 'positions' %}<div class="target-with-index"><span class="circle-index">{{ circle.order }}</span>{{ player(circle.target, true) }}</div>{% else %}{{ player(circle.target, true) }}{% endif %}</td>
+        <td class="count-column">
+          {% if circle.state != 'unknown' %}
+          <span class="count-number">{{ circle.player_count }}</span><span class="count-unit">人</span>
+          <div class="seats" aria-label="共需4人">
+            {% for i in range(4) %}<span class="seat{% if i == 0 %} target-seat{% endif %}{% if i >= circle.player_count %} missing{% endif %}"></span>{% endfor %}
+            {% if circle.player_count > 4 %}<span class="extra-count">+{{ circle.player_count - 4 }}</span>{% endif %}
+          </div>
+          <span class="count-caption">含点名本人</span>
+          {% else %}<span class="unobserved">—</span>{% endif %}
+        </td>
+        <td>
+          <div class="helpers">{% for helper in circle.helpers %}{{ player(helper) }}{% endfor %}</div>
+          {% if circle.state == 'unknown' %}<span class="unobserved">{% if circle.match_status == 'ambiguous' %}已有承伤记录，圈归属待确认{% else %}未观察到结算名单{% endif %}</span>
+          {% elif not circle.helpers %}<span class="unobserved">未观察到其他承伤玩家</span>{% endif %}
+          {% if circle.devoured_players %}<div class="devour">邪渊吞噬：{{ circle.devoured_players | join('、') }}</div>{% endif %}
+        </td>
+        <td class="result-column"><span class="verdict {{ circle.state }}">{{ circle.label }}</span>{% if circle.detail %}<span class="result-detail">{{ circle.detail }}</span>{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="4" class="empty">未观察到本轮点名记录</td></tr>{% endfor %}
+      </tbody>
+    </table>{% endif %}
+  </section>
+  {% else %}<div class="empty">未观察到聚邪凝渊承伤记录</div>{% endfor %}
+  <footer class="report-footer">Inkar-Suki: 聚邪凝渊承伤记录</footer>
+</main>
+</body>
+</html>

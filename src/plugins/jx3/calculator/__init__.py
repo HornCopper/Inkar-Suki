@@ -52,6 +52,7 @@ from .traverse import (
     save_rating_cache,
 )
 from .rdps import BLACalculator, TRDCalculator
+from .asc_analysis import ASCAnalyze
 from .jcl_analyze import (
     CQCAnalyze,
     FALAnalyze,
@@ -137,6 +138,7 @@ JCL_ANALYSIS_HELP_TEXT = (
     "【SCY-】史朝义 每把剑的拔剑成功与未拔出记录\n"
     "【SCF-】史朝义 P3 每轮领取翅膀的玩家与碎片层数\n"
     "【ASN-】阿史那承庆 QTE计数+死侍HPS统计\n"
+    "【ASC-】阿史那承庆 聚邪每轮点位、各圈承伤名单与成败\n"
     "【THR-】唐怀仁P1 DPS统计+榜单\n"
     "【TRD-】唐怀仁 P1 阶段 RDPS 分析（powered by 剑三警长）\n"
     "裁剪区间：开始战斗-BOSS喊话\n"
@@ -3083,6 +3085,8 @@ async def _(bot: Bot, event: GroupUploadNoticeEvent):
         analyzer = CALAnalyze
     elif check_jcl_name(event.file.name, "ASN-"):
         analyzer = ASNAnalyze
+    elif check_jcl_name(event.file.name, "ASC-"):
+        analyzer = ASCAnalyze
     elif check_jcl_name(event.file.name, "THR-"):
         analyzer = THRAnalyze
     elif check_jcl_name(event.file.name, "THF-"):

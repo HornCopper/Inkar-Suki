@@ -23,6 +23,7 @@ ANALYZER_PREFIXES = (
     "DPS-",
     "CAL-",
     "ASN-",
+    "ASC-",
     "THR-",
     "THF-",
     "LGZ-",
