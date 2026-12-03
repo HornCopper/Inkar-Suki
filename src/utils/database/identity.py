@@ -3,7 +3,7 @@
 import pickle
 import re
 import time
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from typing import Any, Sequence
 
@@ -127,6 +127,11 @@ class IdentityMatcher:
 
     def match(self, source: str, target: str, operator_id: int) -> MatchResult:
         scope, source_id, target_id = parse_match_ids(source, target)
+        with self.transaction() as (conn, schemas):
+            return self._match(conn, schemas, scope, source_id, target_id, operator_id)
+
+    @contextmanager
+    def transaction(self):
         with ExitStack() as stack:
             # 与正在执行的签到、奖品兑付等事务互斥，避免迁移时留下半份数据。
             for database in self.databases:
@@ -145,10 +150,31 @@ class IdentityMatcher:
                     attached.append(schema)
                     schemas.append((schema, database))
                 with self.database.transaction():
-                    return self._match(conn, schemas, scope, source_id, target_id, operator_id)
+                    yield conn, schemas
             finally:
                 for schema in reversed(attached):
                     conn.execute(f"DETACH DATABASE {schema}")
+
+    def approve_group_request(self, request_id: int, operator: int, review_group: int, confirm_shared: bool):
+        with self.transaction() as (conn, schemas):
+            request = conn.execute(
+                "SELECT source, target, warned_shared FROM identity_map.group_requests "
+                "WHERE id = ? AND review_group = ? AND status = 'pending'", (request_id, review_group),
+            ).fetchone()
+            if request is None:
+                raise ValueError("该申请不在待审核列表中。")
+            source, target, warned_shared = request
+            if not (warned_shared or confirm_shared) and conn.execute(
+                "SELECT 1 FROM identity_map.identity_bindings WHERE scope = 'group' AND target_id = ? AND source_id != ?",
+                (target, source),
+            ).fetchone():
+                raise ValueError(f"目标群号已有其他绑定，通过后将共用群数据。确认后发送「通过群匹配 {request_id} 确认共用」。")
+            result = self._match(conn, schemas, "group", source, target, operator)
+            conn.execute(
+                "UPDATE identity_map.group_requests SET status = 'approved', operator = ?, next_delivery = 0 WHERE id = ?",
+                (operator, request_id),
+            )
+            return result
 
     def _match(self, conn, schemas, scope, source, target, operator):
         existing = conn.execute(
@@ -303,7 +329,11 @@ class IdentityMatcher:
         return changed
 
 
-def match_identity(source: str, target: str, operator_id: int) -> MatchResult:
+def get_identity_matcher() -> IdentityMatcher:
     from src.utils.database import cache_db, db, logs_db
 
-    return IdentityMatcher(get_identity_store(), db, [cache_db, logs_db]).match(source, target, operator_id)
+    return IdentityMatcher(get_identity_store(), db, [cache_db, logs_db])
+
+
+def match_identity(source: str, target: str, operator_id: int) -> MatchResult:
+    return get_identity_matcher().match(source, target, operator_id)

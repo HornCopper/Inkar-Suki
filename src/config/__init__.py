@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PositiveInt
 
 from src.const.path import CONFIG, build_path
 from src.utils.qq_official_config import QQOfficialConfig
@@ -58,12 +58,29 @@ class QWeather(BaseModel):
 class Hidden(BaseModel):
     offcial_token: str = ""
 
+class GroupAuthorization(BaseModel):
+    user_group: int = Field(default = 0, ge = 0)
+    user_groups: list[PositiveInt] = Field(default_factory = list)
+    review_group: int = Field(default = 0, ge = 0)
+    public_base_url: str = ""
+
+    @property
+    def applicant_groups(self) -> tuple[int, ...]:
+        groups = [self.user_group, *self.user_groups] if self.user_group else self.user_groups
+        return tuple(dict.fromkeys(groups))
+
+    @property
+    def enabled(self) -> bool:
+        return (bool(self.applicant_groups) and self.review_group > 0 and self.review_group not in self.applicant_groups
+                and self.public_base_url.startswith(("https://", "http://")))
+
 class config(BaseModel):
     bot_basic: BotBasic
     github: GitHubConfig
     jx3: Jx3Config
     weather: QWeather
     hidden: Hidden
+    group_authorization: GroupAuthorization = Field(default_factory = GroupAuthorization)
     qq_official: QQOfficialConfig = Field(default_factory = QQOfficialConfig)
 
     @classmethod

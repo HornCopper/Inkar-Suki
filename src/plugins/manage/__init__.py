@@ -40,6 +40,7 @@ from ._message import leave_msg
 from . import developer as _developer
 from . import permission_lookup as _permission_lookup
 from . import identity_mapping as _identity_mapping
+from . import group_authorization as _group_authorization
 
 try:
     from .auto_accept import *  # type: ignore

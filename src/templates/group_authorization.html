@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>群授权申请 · Inkar Suki</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.6 Inter, "Microsoft YaHei", system-ui, sans-serif;
+      color: #222e40; background: #f1f6fc; }
+    * { box-sizing: border-box }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(at 15% 10%, #dceefd, transparent 46%),
+      radial-gradient(at 92% 68%, #e3ddfa, transparent 54%); }
+    header { padding: 14px max(5vw, 20px); display: flex; align-items: center; gap: 12px;
+      background: #ffffffab; border-bottom: 1px solid #d9e2ed; }
+    header b { background: #395fa7; color: white; border-radius: 10px; width: 35px; height: 35px;
+      display: grid; place-items: center; font-size: 14px; }
+    header span { font-weight: 650; letter-spacing: .02em }
+    main { width: min(100% - 32px, 624px); margin: clamp(24px, 6vh, 64px) auto; padding: clamp(22px, 5vw, 40px);
+      background: #ffffffdf; border: 1px solid #fff; border-radius: 22px; box-shadow: 0 14px 55px #2c477413; }
+    h1 { margin: 0; font-size: clamp(25px, 4vw, 32px); line-height: 1.35 }
+    p { color: #506077; margin: 8px 0 22px }
+    label { display: block; margin: 18px 0 6px; font-weight: 600; }
+    input, textarea { width: 100%; border: 1px solid #aab9ca; background: #fcfdff; border-radius: 8px;
+      padding: 10px 12px; color: inherit; font: inherit; }
+    textarea { min-height: 116px; resize: vertical; }
+    input:focus, textarea:focus, button:focus-visible { outline: 3px solid #b6d6ff; outline-offset: 2px }
+    button { margin-top: 24px; width: 100%; padding: 12px; background: #365ea5; color: white;
+      font: inherit; font-weight: 600; border: 0; border-radius: 9px; cursor: pointer; }
+    button:hover { background: #294d90 } button:disabled { opacity: .6 }
+    #error { color: #a52439; margin: 12px 0 0 } #error:empty { display: none }
+    #success { border-left: 3px solid #4571b8; padding-left: 14px; margin: 20px 0 0 }
+  </style>
+</head>
+<body>
+  <header><b aria-hidden="true">IS</b><span>Inkar Suki</span></header>
+  <main>
+    <h1>群授权申请</h1>
+    <form id="application" method="post" autocomplete="off">
+      <p>填写后，请回到领取链接的用户群，用申请 QQ 发送「授权审核」。</p>
+      <label for="qq">申请人 QQ</label>
+      <input id="qq" name="qq" inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19" required>
+      <label for="info">官号信息</label>
+      <textarea id="info" name="info" maxlength="2400" placeholder="粘贴原群中「官号信息」的完整回复，保留申请码。" required></textarea>
+      <label for="target">要匹配的 QQ 群号</label>
+      <input id="target" name="target" inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19" required>
+      <button type="submit">保存申请</button>
+      <p id="error" role="alert"></p>
+    </form>
+    <p id="success" role="status" tabindex="-1" hidden></p>
+  </main>
+  <script>
+    const form = document.querySelector('form');
+    const button = form.querySelector('button');
+    const error = document.querySelector('#error');
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      button.disabled = true;
+      error.textContent = '';
+      try {
+        const response = await fetch(location.pathname, {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({...Object.fromEntries(new FormData(form)), token: location.hash.slice(1)})
+        });
+        const result = await response.json();
+        if (!response.ok) { error.textContent = result.message; return; }
+        form.reset();
+        form.hidden = true;
+        const success = document.querySelector('#success');
+        success.textContent = result.message;
+        success.hidden = false;
+        success.focus();
+      } catch {
+        error.textContent = '暂时无法保存，请稍后重试。';
+      } finally { button.disabled = false; }
+    });
+  </script>
+</body>
+</html>

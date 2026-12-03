@@ -12,6 +12,11 @@ bot_basic: # Bot 基础类信息
     allow_private_commands: False # 是否允许私聊调试所有命令
     private_command_group_id: 0 # 私聊调试时使用的群上下文
 
+group_authorization: # 所有用户群共用一个独立审核群；OneBot 需能从各用户群向审核群发消息
+    user_groups: [] # 例如 [111111111, 333333333]；旧配置 user_group 仍然有效
+    review_group: 0
+    public_base_url: "" # 用户可访问的机器人服务地址，例如 https://bot.example.com
+
 qq_official: # QQ 官方机器人，可与原有 OneBot 同时连接
     enabled: False # 填好凭证后改为 True
     app_id: "" # QQ 开放平台 AppID

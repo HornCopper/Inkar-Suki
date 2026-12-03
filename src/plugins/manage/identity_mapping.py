@@ -3,6 +3,7 @@ from nonebot.matcher import Matcher
 from nonebot.params import CommandArg
 
 from src.utils.command import on_command
+from src.config import Config
 from src.utils.database.identity import ID_HELP, MATCH_PERMISSION, match_identity
 from src.utils.identity import IdentityScope
 from src.utils.permission import check_permission, denied
@@ -17,6 +18,10 @@ async def handle_match_identity(matcher: type[Matcher], scope: IdentityScope, ev
     help_text = f"格式：匹配{label} -内部ID {'群号' if scope == 'group' else 'QQ号'}"
     if not check_permission(event.user_id, MATCH_PERMISSION):
         await matcher.finish(denied(MATCH_PERMISSION))
+        return
+    if (scope == "group" and Config.group_authorization.enabled and event.message_type == "group"
+            and getattr(event, "group_id", None) != Config.group_authorization.review_group):
+        await matcher.finish("请在指定审核群使用手动匹配。")
         return
     parts = args.extract_plain_text().split()
     if len(parts) != 2:
