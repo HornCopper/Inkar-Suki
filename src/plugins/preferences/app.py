@@ -21,6 +21,7 @@ class Preference:
         "UI颜色": "ui_color",
         "交易行": "trade",
         "奇遇": "serendipity",
+        "JCL分析": "jcl_analysis",
         "匿名分析": "anonymous",
         "计算器来源": "calculate_source",
         "计算器增益": "income",

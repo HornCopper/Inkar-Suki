@@ -23,7 +23,7 @@ from nonebot.params import EventParam
 from nonebot.typing import T_State
 
 from .identity import IdentityStore
-from src.utils.qq_official_policy import allowed_in_unmatched_group
+from src.utils.qq_official_policy import allowed_in_official_private, allowed_in_unmatched_group
 from src.utils.qq_official_config import QQCoexistenceConfig
 from .api import ContextAPI, UNHANDLED, UNSUPPORTED_APIS, unavailable
 from .files import incoming_uploads, is_file_attachment
@@ -73,7 +73,7 @@ class QQCompatBot(Bot):
 
     def build_event(self) -> GroupMessageEvent:
         original = self.source.get_message()
-        file_urls = {attachment.url for attachment in self.source.attachments or [] if self.is_group and is_file_attachment(attachment)}
+        file_urls = {attachment.url for attachment in self.source.attachments or [] if is_file_attachment(attachment)}
         unsupported = sorted({segment.type for segment in original if segment.type not in {"text", "image"}
                               and not (segment.type == "file" and segment.data.get("url") in file_urls)})
         if unsupported:
@@ -107,8 +107,8 @@ class QQCompatBot(Bot):
             private_command_proxy = True,
         )
         if not self.is_group:
-            # 与 private_commands 插件相同的群上下文方式，让群限定查询也能在 C2C 中使用。
-            # 发送仍按 private 路由，且每个用户拥有独立上下文。
+            # 为偏好和 JCL 分析复用群事件处理器；可用功能由私聊白名单限制。
+            # 回复仍发回单聊，每个用户拥有独立上下文。
             event.message_type = "private"  # type: ignore[assignment]
         return event
 
@@ -252,6 +252,11 @@ def install_bridge(path: str = "src/data/qq_official.sqlite3", *, coexistence: Q
                                   command = state.get("_prefix", {}).get("raw_command"))
             raise IgnoredException("QQ official group is disabled until its group number is matched")
         if isinstance(bot, QQCompatBot):
+            if not bot.is_group and not allowed_in_official_private(matcher):
+                # 同一事件还会交给独立的偏好/JCL 响应器；正常过滤不表示整个功能失败。
+                bot.log_compatibility("私聊仅支持偏好设置和 JCL 分析", action = "跳过功能", matcher = matcher,
+                                      command = state.get("_prefix", {}).get("raw_command"), level = "DEBUG")
+                raise IgnoredException("QQ official private chat only supports preferences and JCL analysis")
             # 连同确认步骤一起跳过确实没有官方对应接口的功能，避免先提示成功再中断。
             for handler in matcher.handlers:
                 try:

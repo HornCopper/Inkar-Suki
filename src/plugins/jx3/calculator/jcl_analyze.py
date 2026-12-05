@@ -132,11 +132,12 @@ async def CQCAnalyze(file_name: str, url: str, anonymous: bool = False, user_id:
                 percent = "{:,}".format(int(player_data["health_per_second"])),
             ),
         )
-    try:
-        save_data(data["data"][0], True, "CQC")
-        save_data(data["data"][1], False, "CQC")
-    except Exception:
-        pass
+    if not anonymous:
+        try:
+            save_data(data["data"][0], True, "CQC")
+            save_data(data["data"][1], False, "CQC")
+        except Exception:
+            pass
 
     html = str(
         SimpleHTML(
@@ -377,7 +378,8 @@ async def TCSAnalyze(file_name: str, url: str, anonymous: bool = False, user_id:
     html = render_tcs_analysis_html(data, anonymous)
     if html is None:
         return "未识别到天陨一剑统计记录，请检查 JCL 是否完整。"
-    save_tcs_rank_data(data)
+    if not anonymous:
+        save_tcs_rank_data(data)
     return await generate(html, ".container", segment = True)
 
 # Reason of Death
@@ -2139,11 +2141,12 @@ async def THRAnalyze(file_name: str, url: str, anonymous: bool = False, user_id:
                 percent = "{:,}".format(int(player_data["health_per_second"])),
             ),
         )
-    try:
-        save_data(data["data"][0], True, "THR")
-        save_data(data["data"][1], False, "THR")
-    except Exception:
-        pass
+    if not anonymous:
+        try:
+            save_data(data["data"][0], True, "THR")
+            save_data(data["data"][1], False, "THR")
+        except Exception:
+            pass
 
     html = str(
         SimpleHTML(

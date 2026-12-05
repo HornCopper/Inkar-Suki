@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Any, cast, Callable
 from jinja2 import Template
+from nonebot import on_notice
 from nonebot.log import logger
 from nonebot.params import CommandArg, Arg, RawCommand
 from nonebot.typing import T_State
@@ -23,9 +24,9 @@ from src.utils.database.player import search_player
 from src.utils.database.attributes import JX3PlayerAttribute
 from src.utils.permission import check_permission, denied
 from src.utils.identity import resolve_group_id, resolve_user_id
+from src.utils.qq_official_policy import allow_official_private
 from src.utils.time import Time
 
-from src.plugins.notice import notice
 from src.plugins.jx3.calculator.compare import EquipInfo, get_equip_list
 from src.plugins.preferences.app import Preference
 from src.plugins.jx3.equip.equip_config import get_equip_image
@@ -120,17 +121,19 @@ PUBLIC_LOOP_CONFIG_PERMISSION_NODE = "jx3.calculator.public_loop.config"
 CALCULATOR_LOOP_RENAME_OTHER_PERMISSION_NODE = "jx3.calculator.loop.rename_other"
 
 RD_ANALYSIS_SUPPORT_TEXT = (
-    "当前 RD 分析支持通过上传群文件触发：\n"
+    "当前 RD 分析支持通过上传群文件或 QQ 官 Bot 私聊文件触发：\n"
     "【BLA-】单 BOSS 全程 RHPS+RDPS 分析（powered by 剑三警长）\n"
     "【TRD-】唐怀仁 P1 阶段 RDPS 分析（powered by 剑三警长）\n"
     "文件名格式：<前缀>YYYY-MM-DD-HH-MM-SS-<副本名>(副本ID)-<首领名>(首领ID).jcl\n"
     "示例：TRD-2026-05-18-20-52-10-25人英雄阆风悬城(795)-须罗巨傀(137175).jcl\n"
-    "使用方式：把符合格式的 .jcl 文件上传到群文件，机器人会自动分析。"
+    "使用方式：先发送「偏好 JCL分析 启用」，再把符合格式的 .jcl 文件上传到群文件或 QQ 官 Bot 私聊。"
 )
 
 JCL_ANALYSIS_HELP_TEXT = (
     "【Inkar Suki JCL分析简短说明】\n"
-    "音卡可以通过JCL分析副本战斗时各种情况，需在打之前勾选茗伊战斗事件记录（见图片），不同的前缀有不同的效果，前缀直接在文件名前方加上后直接上传至有音卡的群（如果群主不嫌消息多的话）\n\n"
+    "使用前请先发送「偏好 JCL分析 启用」，默认禁用时上传文件只会收到警告，不执行分析。\n"
+    "匿名分析默认开启，匿名结果不进入排行榜；发送「偏好 匿名分析 关闭」可使用实名分析并参与排行。\n"
+    "音卡可以通过JCL分析副本战斗时各种情况，需在打之前勾选茗伊战斗事件记录（见图片），不同的前缀有不同的效果，前缀直接在文件名前方加上后直接上传至有音卡的群或 QQ 官 Bot 私聊\n\n"
     "【BLA-】 单BOSS 全程 RHPS+RDPS分析（powered by 剑三警长）\n"
     "【LNN-】鲁念雪 衡鹊在 BOSS 读条前被击杀的轮次与伤害明细\n"
     "【LNX-】鲁念雪 每阶段减伤/治疗/化解贡献统计\n"
@@ -1534,6 +1537,8 @@ rd_analysis_support_matcher = on_command(
     force_whitespace = True,
 )
 
+allow_official_private(rd_analysis_support_matcher)
+
 @rd_analysis_support_matcher.handle()
 async def _():
     await rd_analysis_support_matcher.finish(RD_ANALYSIS_SUPPORT_TEXT)
@@ -1545,6 +1550,7 @@ jcl_analysis_help_matcher = on_command(
     priority = 5,
     force_whitespace = True,
 )
+allow_official_private(jcl_analysis_help_matcher)
 
 @jcl_analysis_help_matcher.handle()
 async def _(matcher: Matcher, args: Message = CommandArg()):
@@ -3062,7 +3068,9 @@ async def _import_jcl_equipment(url: str) -> tuple[int, int]:
                 )
     return saved, failed
 
-@notice.handle()
+jcl_upload_matcher = allow_official_private(on_notice(priority = 5))
+
+@jcl_upload_matcher.handle()
 async def _(bot: Bot, event: GroupUploadNoticeEvent):
     analyzer: Callable | None = None
     if check_jcl_name(event.file.name, "BLA-"):
@@ -3110,6 +3118,16 @@ async def _(bot: Bot, event: GroupUploadNoticeEvent):
     else:
         return
 
+    preferences = Preference(event.user_id, "", "")
+    if preferences.setting("JCL分析") != "启用":
+        await bot.send_group_msg(
+            group_id = event.group_id,
+            message = "警告：您尚未启用 JCL 分析，本次分析已拦截。\n"
+                      "JCL 分析仅供部分机制上的处理，默认为匿名分析，且未收集数据。\n"
+                      "如需使用，请发送「偏好 JCL分析 启用」后重新上传文件。\n如需记录，请在获得全部队友同意后发送「偏好 匿名分析 关闭」后重新上传文件。",
+        )
+        return
+
     analyzer_prefix = event.file.name[:4]
     try:
         logs_db.save(
@@ -3122,7 +3140,7 @@ async def _(bot: Bot, event: GroupUploadNoticeEvent):
         logger.exception(f"分析器使用统计写入失败：{analyzer_prefix}")
 
     if analyzer is not None:
-        anonymous_preference = Preference(event.user_id, "", "").setting("匿名分析")
+        anonymous_preference = preferences.setting("匿名分析")
         is_anonymous = anonymous_preference == "开启"
         try:
             url = event.model_dump()["file"]["url"]

@@ -9,10 +9,12 @@ from src.utils.database import db
 from src.utils.database.classes import PersonalSettings
 from src.utils.permission import check_permission, denied
 from src.utils.identity import resolve_user_id
+from src.utils.qq_official_policy import allow_official_private
 
 from .app import Preference
 
 personal_preferences = on_command("偏好", command_key = None, priority = 5, force_whitespace = True)
+allow_official_private(personal_preferences)
 
 @personal_preferences.handle()
 async def _(event: GroupMessageEvent, msg: Message = CommandArg()):
@@ -30,6 +32,7 @@ async def _(event: GroupMessageEvent, msg: Message = CommandArg()):
         await personal_preferences.finish(reply)
 
 reset_preferences = on_command("重置偏好", command_key = None, priority = 5, force_whitespace = True)
+allow_official_private(reset_preferences)
 
 @reset_preferences.handle()
 async def _(event: GroupMessageEvent, state: T_State, matcher: Matcher, msg: Message = CommandArg()):

@@ -1,4 +1,4 @@
-"""将当前官方群消息的文件附件转换为 OneBot 群文件上传通知。"""
+"""将当前 QQ 官方消息的文件附件转换为 OneBot 文件上传上下文。"""
 
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
@@ -16,8 +16,6 @@ def is_file_attachment(attachment: Attachment) -> bool:
 
 
 def incoming_uploads(bot: "QQCompatBot") -> list[GroupUploadNoticeEvent]:
-    if not bot.is_group:
-        return []
     events = []
     for index, attachment in enumerate(bot.source.attachments or []):
         if not is_file_attachment(attachment):
@@ -39,6 +37,7 @@ def incoming_uploads(bot: "QQCompatBot") -> list[GroupUploadNoticeEvent]:
         events.append(GroupUploadNoticeEvent(
             time = int(bot.timestamp), self_id = int(bot.self_id), post_type = "notice", notice_type = "group_upload",
             group_id = bot.group_id, user_id = bot.user_id, qq_official = True,
+            qq_official_private = not bot.is_group,
             # 官方没有 OneBot 文件 ID/busid；合成 ID 只在当前消息上下文中解析。
             file = {"id": f"{bot.source.id}:{index}", "name": attachment.filename, "size": attachment.size,
                     "busid": 0, "url": url},
