@@ -10,8 +10,8 @@ from src.utils.jx3_tables import TALENT_HISTORY_ROOT, integer, rows, source_path
 import json
 import re
 
-DATA_VERSION = "1.6.0.10100"
-DATA_SEASON = "暗影千机"
+DATA_VERSION = "1.6.0.10114"
+DATA_SEASON = "苍生铸世"
 ITEM_TABLES = {
     5: "Other",
     6: "Custom_Weapon",

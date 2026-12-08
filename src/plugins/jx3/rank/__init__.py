@@ -109,7 +109,7 @@ rdps_rank_matcher = on_command("jx3_rdps_rank", command_key = "天梯", aliases 
 
 rhps_rank_matcher = on_command("jx3_rhps_rank", command_key = "天梯", aliases = {"RH天梯", "rh天梯", "Rh天梯"}, priority = 5)
 
-@rdps_rank_matcher.handle()
+# @rdps_rank_matcher.handle()
 async def _(event: GroupMessageEvent, msg: Message = CommandArg()):
     if msg.extract_plain_text() == "":
         return
@@ -135,7 +135,7 @@ async def _(event: GroupMessageEvent, msg: Message = CommandArg()):
     reply_msg = await get_rank(str(dungeon_mode) + str(dungeon_name), boss_name, str(kungfu_name), "rdps")
     await rdps_rank_matcher.finish(reply_msg)
 
-@rhps_rank_matcher.handle()
+# @rhps_rank_matcher.handle()
 async def _(event: GroupMessageEvent, msg: Message = CommandArg()):
     if msg.extract_plain_text() == "":
         return
@@ -320,7 +320,7 @@ team_rank_matcher = on_command(
     force_whitespace = True,
 )
 
-@team_rank_matcher.handle()
+# @team_rank_matcher.handle()
 async def _(event: GroupMessageEvent, raw_arg: Message = CommandArg()):
     arg_content = raw_arg.extract_plain_text().strip()
     if not arg_content:

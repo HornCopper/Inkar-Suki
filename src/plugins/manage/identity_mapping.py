@@ -19,8 +19,9 @@ async def handle_match_identity(matcher: type[Matcher], scope: IdentityScope, ev
     if not check_permission(event.user_id, MATCH_PERMISSION):
         await matcher.finish(denied(MATCH_PERMISSION))
         return
-    if (scope == "group" and Config.group_authorization.enabled and event.message_type == "group"
-            and getattr(event, "group_id", None) != Config.group_authorization.review_group):
+    allowed_groups = set(map(int, Config.bot_basic.bot_group))
+    if (scope == "group" and allowed_groups and event.message_type == "group"
+            and getattr(event, "group_id", None) not in allowed_groups):
         await matcher.finish("请在指定审核群使用手动匹配。")
         return
     parts = args.extract_plain_text().split()

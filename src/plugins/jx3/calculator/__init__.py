@@ -3073,53 +3073,54 @@ jcl_upload_matcher = allow_official_private(on_notice(priority = 5))
 @jcl_upload_matcher.handle()
 async def _(bot: Bot, event: GroupUploadNoticeEvent):
     analyzer: Callable | None = None
-    if check_jcl_name(event.file.name, "BLA-"):
-        analyzer = BLACalculator
-    elif check_jcl_name(event.file.name, "TRD-"):
-        analyzer = TRDCalculator
-    elif check_jcl_name(event.file.name, "CQC-"):
-        analyzer = CQCAnalyze
-    elif check_jcl_name(event.file.name, "FAL-"):
+    # if check_jcl_name(event.file.name, "BLA-"):
+    #     analyzer = BLACalculator
+    # if check_jcl_name(event.file.name, "TRD-"):
+    #     analyzer = TRDCalculator
+    # if check_jcl_name(event.file.name, "CQC-"):
+    #     analyzer = CQCAnalyze
+    if check_jcl_name(event.file.name, "FAL-"):
         analyzer = FALAnalyze
-    elif check_jcl_name(event.file.name, "YXC-"):
-        analyzer = YXCAnalyze
+    # elif check_jcl_name(event.file.name, "YXC-"):
+    #     analyzer = YXCAnalyze
     elif check_jcl_name(event.file.name, "TCS-"):
         analyzer = TCSAnalyze
     elif check_jcl_name(event.file.name, "ROD-"):
         analyzer = RODAnalyze
-    elif check_jcl_name(event.file.name, "DPS-"):
-        analyzer = DPSAnalyze
+    # elif check_jcl_name(event.file.name, "DPS-"):
+    #     analyzer = DPSAnalyze
     elif event.file.name.startswith("CAL-"):
         analyzer = CALAnalyze
-    elif check_jcl_name(event.file.name, "ASN-"):
-        analyzer = ASNAnalyze
+    # elif check_jcl_name(event.file.name, "ASN-"):
+    #     analyzer = ASNAnalyze
     elif check_jcl_name(event.file.name, "ASC-"):
         analyzer = ASCAnalyze
-    elif check_jcl_name(event.file.name, "THR-"):
-        analyzer = THRAnalyze
-    elif check_jcl_name(event.file.name, "THF-"):
-        analyzer = THFAnalyze
-    elif check_jcl_name(event.file.name, "LGZ-"):
-        analyzer = LGZAnalyze
-    elif check_jcl_name(event.file.name, "LNN-"):
-        analyzer = LNNAnalyze
-    elif check_jcl_name(event.file.name, "LNX-"):
-        analyzer = LNXAnalyze
-    elif check_jcl_name(event.file.name, "QJD-"):
-        analyzer = QJDAnalyze
+    # elif check_jcl_name(event.file.name, "THR-"):
+    #     analyzer = THRAnalyze
+    # elif check_jcl_name(event.file.name, "THF-"):
+    #     analyzer = THFAnalyze
+    # elif check_jcl_name(event.file.name, "LGZ-"):
+    #     analyzer = LGZAnalyze
+    # elif check_jcl_name(event.file.name, "LNN-"):
+    #     analyzer = LNNAnalyze
+    # elif check_jcl_name(event.file.name, "LNX-"):
+    #     analyzer = LNXAnalyze
+    # elif check_jcl_name(event.file.name, "QJD-"):
+    #     analyzer = QJDAnalyze
     elif check_jcl_name(event.file.name, "SCY-"):
         analyzer = SCYAnalyze
     elif check_jcl_name(event.file.name, "SCF-"):
         analyzer = SCFAnalyze
     # elif check_jcl_name(event.file.name, "QJH-"):
     # 由于某位花间玩家的强烈抗议
-    elif check_jcl_name(event.file.name, "QJV-"):
-        analyzer = QJHAnalyze
+    # elif check_jcl_name(event.file.name, "QJV-"):
+    #     analyzer = QJHAnalyze
     else:
         return
 
     preferences = Preference(event.user_id, "", "")
-    if preferences.setting("JCL分析") != "启用":
+    # if preferences.setting("JCL分析") != "启用":
+    if False:
         await bot.send_group_msg(
             group_id = event.group_id,
             message = "警告：您尚未启用 JCL 分析，本次分析已拦截。\n"

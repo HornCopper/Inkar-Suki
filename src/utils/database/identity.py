@@ -155,26 +155,39 @@ class IdentityMatcher:
                 for schema in reversed(attached):
                     conn.execute(f"DETACH DATABASE {schema}")
 
-    def approve_group_request(self, request_id: int, operator: int, review_group: int, confirm_shared: bool):
+    def approve_group_request(self, request_id: int, operator: int):
         with self.transaction() as (conn, schemas):
-            request = conn.execute(
-                "SELECT source, target, warned_shared FROM identity_map.group_requests "
-                "WHERE id = ? AND review_group = ? AND status = 'pending'", (request_id, review_group),
-            ).fetchone()
-            if request is None:
-                raise ValueError("该申请不在待审核列表中。")
-            source, target, warned_shared = request
-            if not (warned_shared or confirm_shared) and conn.execute(
-                "SELECT 1 FROM identity_map.identity_bindings WHERE scope = 'group' AND target_id = ? AND source_id != ?",
-                (target, source),
-            ).fetchone():
-                raise ValueError(f"目标群号已有其他绑定，通过后将共用群数据。确认后发送「通过群匹配 {request_id} 确认共用」。")
-            result = self._match(conn, schemas, "group", source, target, operator)
-            conn.execute(
-                "UPDATE identity_map.group_requests SET status = 'approved', operator = ?, next_delivery = 0 WHERE id = ?",
-                (operator, request_id),
-            )
-            return result
+            return self._approve_group_request(conn, schemas, request_id, operator)
+
+    def approve_group_requests(self, snapshot: Sequence[tuple[int, int, int]], operator: int):
+        """只批准发送者看到并确认的快照；任一申请变化或合并失败时整批回滚。"""
+        if not snapshot or len({row[0] for row in snapshot}) != len(snapshot):
+            raise ValueError("批量绑定预览无效，请重新发送「批量绑定」。")
+        with self.transaction() as (conn, schemas):
+            for number, source, target in snapshot:
+                current = conn.execute(
+                    "SELECT source, target FROM identity_map.group_binding_requests WHERE id = ? "
+                    "AND status = 'pending'", (number,),
+                ).fetchone()
+                if current != (source, target):
+                    raise ValueError(f"申请 #{number} 已变化，请重新发送「批量绑定」查看最新列表。")
+            return [self._approve_group_request(conn, schemas, number, operator)
+                    for number, _, _ in snapshot]
+
+    def _approve_group_request(self, conn, schemas, request_id, operator):
+        request = conn.execute(
+            "SELECT source, target FROM identity_map.group_binding_requests "
+            "WHERE id = ? AND status = 'pending'", (request_id,),
+        ).fetchone()
+        if request is None:
+            raise ValueError("该申请不在待审核列表中。")
+        source, target = request
+        result = self._match(conn, schemas, "group", source, target, operator)
+        conn.execute(
+            "UPDATE identity_map.group_binding_requests SET status = 'approved', operator = ?, next_delivery = 0 WHERE id = ?",
+            (operator, request_id),
+        )
+        return result
 
     def _match(self, conn, schemas, scope, source, target, operator):
         existing = conn.execute(
@@ -191,6 +204,11 @@ class IdentityMatcher:
         )
         if not valid:
             raise ValueError("找不到对应类型的官方身份，请先让该用户在目标群发送“官号信息”。")
+        if scope == "group" and conn.execute(
+            "SELECT 1 FROM identity_map.identity_bindings WHERE scope = 'group' AND target_id = ? AND source_id != ?",
+            (target, source),
+        ).fetchone():
+            raise ValueError(f"目标群号 {target} 已绑定其他官方群，不能重复绑定。")
 
         snapshots = []
         models = (Account, PersonalSettings, BannedUser) if scope == "user" else (GroupSettings,)

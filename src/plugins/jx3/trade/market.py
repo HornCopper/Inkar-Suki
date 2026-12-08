@@ -201,7 +201,7 @@ class JX3Trade:
     async def common(cls, keyword: str, server: str) -> Self | str:
         cls._node_data = search_local_items(keyword)
         if len(cls._node_data) == 0:
-            return "未找到相关物品，请检查后重试！"
+            return "未找到相关物品，请检查后重试！\n若要查询生活技艺与试炼之地产出的精简，请使用「交易行试炼 区服/全服 词条」\n示例：交易行试炼 全服 1280内功会无白字帽子"
         unique = False
         items: list[str] = []
         for each_item in cls._node_data:

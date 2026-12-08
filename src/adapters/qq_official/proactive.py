@@ -9,7 +9,7 @@ from typing import Any
 from nonebot.adapters.onebot.v11 import Message
 from nonebot.adapters.qq import Bot as QQBot
 from nonebot.adapters.qq.exception import ActionFailed
-from nonebot.adapters.qq.models import Media
+from nonebot.adapters.qq.models import Media, MessageMarkdown
 from nonebot.log import logger
 
 from src.utils.identity import IdentityStore
@@ -54,8 +54,12 @@ class GroupPush:
                 reported_wait = True
             await asyncio.sleep(delay)
 
-    async def send(self, message: Message, server: str | None, *, delivery_key: str = "") -> bool:
+    async def send(self, message: Message, server: str | None, *, delivery_key: str = "",
+                   markdown: bool = False, fallback_message: Message | None = None) -> bool:
         try:
+            if markdown and any(part.type != "text" for part in message):
+                self.log("Markdown 推送仅支持纯文字内容")
+                return False
             replies = outgoing_messages(message)
             unsupported = sorted({part.type for part in message if part.type not in {"text", "image"}})
             if unsupported:
@@ -64,7 +68,10 @@ class GroupPush:
                 self.log("推送没有可发送的文字或图片")
                 return False
             digest = hashlib.sha256()
-            for value in (self.subscribe, server or "", str(message)):
+            values = [self.subscribe, server or "", str(message)]
+            if markdown:
+                values.append("markdown")
+            for value in values:
                 encoded = value.encode("utf-8")
                 digest.update(len(encoded).to_bytes(8, "big"))
                 digest.update(encoded)
@@ -90,8 +97,10 @@ class GroupPush:
                 if not reservation:
                     continue
                 # 主动发送不传 msg_id/event_id，也不占用原会话的 msg_seq。
+                payload = ({"msg_type": 2, "markdown": MessageMarkdown(content=content)} if markdown else
+                           {"msg_type": 7 if media else 0, "content": content, "media": media})
                 await self.native.post_group_messages(
-                    group_openid=self.target, msg_type=7 if media else 0, content=content, media=media,
+                    group_openid=self.target, **payload,
                 )
                 logger.info("QQ 官方订阅推送成功：app_id={!r} group_id={} subscribe={!r} part={}",
                             self.native.self_id, self.group_id, self.subscribe, index + 1)
@@ -105,6 +114,9 @@ class GroupPush:
                 40054010: "官方拒绝消息中的 URL，需检查应用链接权限",
             }.get(error.code, "官方主动消息接口拒绝发送")
             self.log(reason, action="推送失败", code=error.code, status=error.status_code)
+            if markdown and fallback_message is not None:
+                self.log("Markdown 被官方拒绝，改发普通文字", action="改发通知", level="INFO")
+                return await self.send(fallback_message, server, delivery_key=delivery_key)
         except Exception as error:
             # 异常文本可能包含正文、图片路径或响应体，只记录异常类型。
             self.log("主动推送发生异常", action="推送失败", error_type=type(error).__name__)

@@ -116043,3 +116043,9 @@ ID	Value	ModifyType	Param1Min	Param1Max	Param2Min	Param2Max	Group1	Group2	Group3
 116283		atStrengthBase	98	98												
 116284		atPVXAllRound	140	140	1	1										
 116285	0	atToughnessBase	56	56	0	0	0	0	0	0	0	0	0	0	0	0
+116286		atSolarOvercomeBase	411	411												
+116287		atNeutralOvercomeBase	411	411												
+116288		atLunarOvercomeBase	411	411												
+116289		atSolarCriticalStrike	444	444												
+116290		atPoisonCriticalStrike	444	444												
+116291		atSolarAndLunarCriticalStrike	444	444												

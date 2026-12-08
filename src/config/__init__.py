@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, PositiveInt
+from pydantic import BaseModel, Field, field_validator
 
 from src.const.path import CONFIG, build_path
 from src.utils.qq_official_config import QQOfficialConfig
@@ -11,9 +11,19 @@ class BotBasic(BaseModel):
     bot_owner: list[str]
     bot_repo: str
     bot_notice: dict[str, str]
+    bot_group: list[str] = Field(default_factory = list)
     proxy: str = ""
     allow_private_commands: bool = False
     private_command_group_id: int = 0
+
+    @field_validator("bot_group")
+    @classmethod
+    def validate_bot_group(cls, values: list[str]) -> list[str]:
+        for value in values:
+            if (not value.isascii() or not value.isdecimal() or len(value) > 19
+                    or not 0 < int(value) < 2**63):
+                raise ValueError("bot_basic.bot_group 必须是有效群号字符串的列表。")
+        return list(dict.fromkeys(str(int(value)) for value in values))
 
 class GitHubConfig(BaseModel):
     web_path: str
@@ -58,29 +68,12 @@ class QWeather(BaseModel):
 class Hidden(BaseModel):
     offcial_token: str = ""
 
-class GroupAuthorization(BaseModel):
-    user_group: int = Field(default = 0, ge = 0)
-    user_groups: list[PositiveInt] = Field(default_factory = list)
-    review_group: int = Field(default = 0, ge = 0)
-    public_base_url: str = ""
-
-    @property
-    def applicant_groups(self) -> tuple[int, ...]:
-        groups = [self.user_group, *self.user_groups] if self.user_group else self.user_groups
-        return tuple(dict.fromkeys(groups))
-
-    @property
-    def enabled(self) -> bool:
-        return (bool(self.applicant_groups) and self.review_group > 0 and self.review_group not in self.applicant_groups
-                and self.public_base_url.startswith(("https://", "http://")))
-
 class config(BaseModel):
     bot_basic: BotBasic
     github: GitHubConfig
     jx3: Jx3Config
     weather: QWeather
     hidden: Hidden
-    group_authorization: GroupAuthorization = Field(default_factory = GroupAuthorization)
     qq_official: QQOfficialConfig = Field(default_factory = QQOfficialConfig)
 
     @classmethod

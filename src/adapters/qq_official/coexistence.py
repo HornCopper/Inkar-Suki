@@ -33,7 +33,8 @@ def message_text(bot: Bot, event: GroupMessageEvent) -> str | None:
         if content.startswith(prefix):
             command = content[len(prefix):].split(maxsplit = 1)
             # 授权命令只由 OneBot 处理，相同文本可能来自不同申请人。
-            if command and command[0] in {"官号信息", "qq身份", "授权申请", "授权审核", "通过群匹配", "拒绝群匹配"}:
+            if command and command[0] in {"官号信息", "qq身份", "设置群绑定", "提交群绑定",
+                                          "通过群匹配", "拒绝群匹配", "群绑定列表", "批量绑定", "确认全部通过"}:
                 return None
     return content
 

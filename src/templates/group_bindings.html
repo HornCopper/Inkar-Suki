@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <style>
+    @font-face { font-family: Harmony; src: url("{{ font }}"); }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #fff; color: #2c3e50; font-family: Harmony, sans-serif; }
+    .group-binding-report { width: 1180px; background: #fff; border: 1px solid #e7ebef; border-radius: 4px; }
+    .binding-table { width: 100%; border-collapse: collapse; font-size: 16px; }
+    .binding-table th, .binding-table td { padding: 12px 10px; text-align: left; font-variant-numeric: tabular-nums; }
+    .binding-table td { overflow-wrap: anywhere; }
+    .binding-table caption { margin-bottom: 12px; text-align: left; color: #666; }
+  </style>
+</head>
+<body>
+  <main class="style2-report group-binding-report">
+    <div class="report-header">
+      <h1 class="report-title">{{ '批量绑定预览' if bulk else '群绑定列表' }}</h1>
+      <p class="report-subtitle">待审核 {{ total }} 项 · 第 {{ page }}/{{ pages }} 页</p>
+    </div>
+    <table class="item-table binding-table">
+      <caption>{{ '本次确认将通过以下申请' if bulk else '待审核的群绑定申请' }}</caption>
+      <thead><tr><th scope="col">申请编号</th><th scope="col">申请人 QQ</th><th scope="col">官号群聊 ID</th><th scope="col">真实群号</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>#{{ row.id }}</td><td>{{ row.applicant }}</td><td>{{ row.source }}</td><td>{{ row.target }}</td>
+        </tr>
+        {% else %}<tr><td colspan="4">暂无待审核的群绑定申请。</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <footer class="report-footer">Inkar-Suki · 群绑定审核</footer>
+  </main>
+</body>
+</html>

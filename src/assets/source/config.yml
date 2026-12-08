@@ -4,6 +4,7 @@ bot_basic: # Bot 基础类信息
     bot_name: "" # Bot 名称: string
     bot_name_argument: "" # 用于传参的 Bot 名称（通常使用英文）: string
     bot_owner: [""] # Bot 所有者: list[string]
+    bot_group: [] # 允许提交和审核群绑定的群号：list[string]，例如 ["123456789"]。
     bot_repo: "" # Bot 对应GitHub仓库: string 
     bot_notice: # Bot 事件通知
         "": 
@@ -11,11 +12,6 @@ bot_basic: # Bot 基础类信息
     proxy: ""
     allow_private_commands: False # 是否允许私聊调试所有命令
     private_command_group_id: 0 # 私聊调试时使用的群上下文
-
-group_authorization: # 所有用户群共用一个独立审核群；OneBot 需能从各用户群向审核群发消息
-    user_groups: [] # 例如 [111111111, 333333333]；旧配置 user_group 仍然有效
-    review_group: 0
-    public_base_url: "" # 用户可访问的机器人服务地址，例如 https://bot.example.com
 
 qq_official: # QQ 官方机器人，可与原有 OneBot 同时连接
     enabled: False # 填好凭证后改为 True
@@ -52,7 +48,7 @@ jx3: # 剑网3 相关配置
         enable: False # 是否启用 JX3API Websocket
     race_rank: # 装备评级报告中的秘境百强竞速数据
         enabled: True
-        event_id: 23
+        event_id: 0
         event_api: "https://team.jx3box.com/api/team/rank/events/{event_id}"
         boss_rank_api: "https://team.jx3box.com/api/team/race/achieve/{achievement_id}/top100?server={server}&event_id={event_id}"
         cache_version: 1 # 修改赛事、接口语义或需要整体刷新缓存时递增
