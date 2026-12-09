@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+import re
 from pathlib import Path
 from typing import Any, cast
 
@@ -23,6 +24,7 @@ from src.utils.database.attributes import (
     TabCache,
     Talent,
     get_attr_name,
+    normalize_kungfu_id,
     split_display_attributes,
 )
 from src.utils.database import rank_db
@@ -1496,6 +1498,7 @@ def _find_supported_kungfu(kungfus: list[dict[str, Any]], kungfu_id: int) -> dic
     for item in kungfus:
         if int(item.get("kungfu_id", 0)) == kungfu_id:
             return item
+    for item in kungfus:
         if kungfu_id in [int(mobile_id) for mobile_id in item.get("mobile_ids") or []]:
             return item
     return None
@@ -1582,6 +1585,48 @@ def _format_supported_kungfu_detail(item: dict[str, Any]) -> str:
         lines.append(f"提示：{item['warning']}")
     return "\n".join(lines)
 
+class _EquipmentRatingLoopProvider:
+    """评级单独保留循环所属心法；装备库仍使用归一化后的单心法。"""
+
+    def __init__(self, kungfu_id: int, calculator_url: str):
+        self.kungfu_id = kungfu_id
+        self.calculator_url = calculator_url
+
+    async def get_loop(self, user_id: int = 0) -> dict[str, dict[str, str]] | str:
+        path = "custom_loops" if user_id else "loops"
+        response = await Request(
+            f"{self.calculator_url}/{path}",
+            params = {"kungfu_id": self.kungfu_id, "user_id": user_id},
+        ).get(timeout = 8)
+        data = response.json()
+        if data.get("code") != 200:
+            return ""
+        loops = {}
+        for item in data.get("data") or []:
+            name = str(item.get("name") or "")
+            try:
+                weapon, haste_loop = name.split("·", 1)
+                haste, loop = haste_loop.split("_", 1)
+            except ValueError:
+                match = re.match(r"^(.+?)(\d+)_([^_].*)$", name)
+                if match is None:
+                    continue
+                weapon, haste, loop = match.groups()
+            loops[name] = {
+                "weapon": weapon,
+                "haste": haste,
+                "loop": loop,
+                "kungfu_id": str(item.get("kungfu_id") or self.kungfu_id),
+            }
+        return loops
+
+def _equipment_rating_kungfu_ids(kungfu_id: int) -> list[int]:
+    pc_kungfu_id = normalize_kungfu_id(kungfu_id)
+    return [pc_kungfu_id] + [
+        int(value) for name, value in Kungfu.kungfu_internel_id.items()
+        if name.endswith("·悟") and normalize_kungfu_id(value) == pc_kungfu_id
+    ]
+
 async def _fetch_equipment_rating_loop_entries(
     event: MessageEvent,
     instance: UniversalCalculator | JX3BOXCalculator,
@@ -1589,15 +1634,37 @@ async def _fetch_equipment_rating_loop_entries(
     if Kungfu.with_internel_id(instance.kungfu_id).abbr == "N":
         return "治疗心法无需选择循环，请去掉「评级列表」直接发起评级。"
     use_custom_loops = Preference(event.user_id, "", "").setting("计算器来源") == "自定义"
-    return await _calculator_loop_entries(
-        instance,
-        event.user_id,
-        use_custom_loops,
-        public_error = "该心法当前没有可用公共 JCL，默认装备评级仍可使用评级专用 JCL。",
+    kungfu_ids = _equipment_rating_kungfu_ids(instance.kungfu_id)
+    public_error = "该心法当前没有可用公共 JCL，默认装备评级仍可使用评级专用 JCL。"
+    results = await asyncio.gather(
+        *(_calculator_loop_entries(
+            _EquipmentRatingLoopProvider(kungfu_id, instance.calculator_url),
+            event.user_id,
+            use_custom_loops,
+            public_error = public_error,
+        ) for kungfu_id in kungfu_ids),
     )
+    entries: list[dict[str, Any]] = []
+    seen = set()
+    for result in results:
+        if isinstance(result, str):
+            continue
+        for entry in result:
+            kungfu_id = int(entry["kungfu_id"])
+            key = (kungfu_id, entry["user_id"], entry["weapon"], entry["haste"], entry["loop"])
+            if key in seen:
+                continue
+            seen.add(key)
+            kungfu = Kungfu.with_internel_id(kungfu_id)
+            label = kungfu.name or str(kungfu_id)
+            if not label.endswith("·悟"):
+                label += "（旗舰）"
+            section = str(entry.get("section") or "公有循环")
+            entries.append({**entry, "kungfu_id": kungfu_id, "section": f"{label} · {section}"})
+    return entries or next((result for result in results if isinstance(result, str)), public_error)
 
 def _format_equipment_rating_loop_list(loops: list[dict[str, Any]]) -> str:
-    return format_calculator_loop_selection(loops, "请选择装备评级循环，选择后会开始计算（列表与计算器循环列表一致）：")
+    return format_calculator_loop_selection(loops, "请选择装备评级循环，选择后会按对应心法开始计算（含同心法旗舰和悟的循环）：")
 
 def _equipment_rating_loop_payload(loop_entry: dict[str, Any]) -> dict[str, Any]:
     return {
@@ -1606,6 +1673,13 @@ def _equipment_rating_loop_payload(loop_entry: dict[str, Any]) -> dict[str, Any]
         "haste": str(loop_entry.get("haste") or ""),
         "loop": str(loop_entry.get("loop") or ""),
         "user_id": int(loop_entry.get("user_id") or 0),
+    }
+
+def _apply_equipment_rating_loop(payload: dict[str, Any], loop_entry: dict[str, Any]) -> dict[str, Any]:
+    return {
+        **payload,
+        "kungfu_id": int(loop_entry.get("kungfu_id") or payload["kungfu_id"]),
+        "jcl_loop": _equipment_rating_loop_payload(loop_entry),
     }
 
 def _percent_from_rating(value: Any, divisor: float, base: float = 0) -> str:
@@ -3003,6 +3077,7 @@ def _format_special_pve_kungfu_selection(options: list[dict[str, Any]]) -> str:
     return msg
 
 def _equipment_rating_pve_tag(kungfu_id: int) -> str:
+    kungfu_id = normalize_kungfu_id(kungfu_id)
     if kungfu_id in SPECIAL_PVE_KUNGFU_TAGS:
         return SPECIAL_PVE_KUNGFU_TAGS[kungfu_id]
     abbr = Kungfu.with_internel_id(kungfu_id).abbr
@@ -3038,10 +3113,11 @@ async def _build_equipment_rating_payload_by_kungfu(
         None,
     )
     if target_equip is None:
-        pc_kungfu_id = Kungfu.with_internel_id(kungfu_id, convert_to_pc = True).id
+        pc_kungfu_id = normalize_kungfu_id(kungfu_id)
         if pc_kungfu_id and pc_kungfu_id != kungfu_id:
             target_equip = next(
-                (equip for equip in pve_equips if equip.kungfu_id == pc_kungfu_id and equip.tag == "PVE"),
+                (equip for equip in pve_equips
+                 if normalize_kungfu_id(equip.kungfu_id) == pc_kungfu_id and equip.tag == "PVE"),
                 None,
             )
     if target_equip is None:
@@ -3381,7 +3457,7 @@ async def handle_equipment_rating_loop_order(
             await matcher.finish("超出可选范围，请重新发起命令！")
         await _send_equipment_rating_started(matcher)
         payload, role_name, server_name, rating_equip = await _build_equipment_rating_payload_by_pzid(matcher, pzid)
-        payload = {**payload, "jcl_loop": _equipment_rating_loop_payload(loops[index - 1])}
+        payload = _apply_equipment_rating_loop(payload, loops[index - 1])
         await _finish_equipment_rating_calculation(
             matcher,
             payload,
@@ -3407,7 +3483,7 @@ async def handle_equipment_rating_loop_order(
         role_arg,
         kungfu_id,
     )
-    payload = {**payload, "jcl_loop": _equipment_rating_loop_payload(loops[index - 1])}
+    payload = _apply_equipment_rating_loop(payload, loops[index - 1])
     await _finish_equipment_rating_calculation(
         matcher,
         payload,

@@ -338,11 +338,14 @@ def _jcl_route(jcl: dict[str, Any], source: str, user_id: int = 0) -> dict[str, 
         },
     }
     source_name = {"rating_jcl": "默认评级", "jcl": "公有循环", "custom_jcl": "自定义循环"}[source]
+    kungfu_id = str(jcl.get("kungfu_id") or "")
+    kungfu_name = Kungfu.with_internel_id(kungfu_id).name if kungfu_id else ""
     return {
         "key": _equipment_rating_rank_jcl_key(meta),
-        "name": f"{source_name} · {weapon}·{haste}_{loop}",
+        "name": f"{kungfu_name + ' · ' if kungfu_name else ''}{source_name} · {weapon}·{haste}_{loop}",
         "weapon": _weapon_type(weapon),
         "metric": "DPS",
+        "kungfu_id": kungfu_id,
     }
 
 def _default_routes(item: dict[str, Any]) -> list[dict[str, str]]:
@@ -379,7 +382,7 @@ def _rank_values(kungfu_id: int, route: dict[str, str]) -> list[int]:
     records = rank_db.where_all(
         EquipmentRatingDpsRank(),
         "kungfu_id = ? AND jcl_key = ?",
-        kungfu_id,
+        int(route.get("kungfu_id") or kungfu_id),
         route["key"],
         default = [],
     ) or []
