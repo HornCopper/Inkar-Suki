@@ -33,6 +33,16 @@ def build_tcs_rank_data(response: Any) -> list[dict[str, Any]]:
             if not isinstance(record.get(metric), dict) or not isinstance(record[metric].get("players"), list):
                 return []
 
+    excluded_healers: set[tuple[str, int]] = set()
+    for record in rounds:
+        for player in record["tank_healing"]["players"]:
+            if not isinstance(player, dict):
+                continue
+            skills = player.get("skills")
+            inferred = skills.get("蛊惑众生(传递)[推测]") if isinstance(skills, dict) else None
+            if isinstance(inferred, list) and any(_tcs_rank_int(value) > 0 for value in inferred):
+                excluded_healers.add((str(player.get("name") or ""), _tcs_rank_int(player.get("kungfu_id"))))
+
     scores: dict[tuple[str, str, int], dict[str, Any]] = {}
     for record in rounds:
         duration_ms = _tcs_rank_int(record["duration_ms"])
@@ -47,7 +57,10 @@ def build_tcs_rank_data(response: Any) -> list[dict[str, Any]]:
                 healer = Kungfu.with_internel_id(kungfu_id).abbr == "N"
                 if healer != (value_type == "health"):
                     continue
-                role_name, separator, server_name = str(player.get("name") or "").rpartition("·")
+                player_name = str(player.get("name") or "")
+                if healer and (player_name, kungfu_id) in excluded_healers:
+                    continue
+                role_name, separator, server_name = player_name.rpartition("·")
                 if not separator or not role_name or not server_name:
                     continue
                 key = (role_name, server_name, kungfu_id)
