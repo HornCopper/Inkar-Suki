@@ -28210,6 +28210,8 @@ ID	FileName	Frame	Kind	SubKind	Tag1	Tag2	FileName_Large	MobileFileName	MobileBig
 28915	System\System\item_26_11_25_4.UITex	0	系统	系统					
 28916	System\System\item_26_11_25_5.UITex	0	系统	系统					
 28917	emotion\InteractEmotion\emo_26_11_26_1.UITex	0	表情动作	交互表情					
+28947	armor\BackPendant2\item_26_12_9_1.uitex	0	防具	背部挂件2					
+28948	armor\BackPendant2\item_26_12_9_2.uitex	0	防具	背部挂件2					
 70041	skill\Common\Buffliuxue1.UITex	0	技能	通用					
 70134	skill\Common\Buffyisu1.UITex	0	技能	通用					
 70161	skill\Common\Buffbaofa1.UITex	0	技能	通用					

@@ -197727,6 +197727,8 @@ ItemID	IconID	BigIconID	SoundID	Name	Desc	Requirement	MobileDesc	CanMutiUse	Muti
 232312	28910			螭纹负囊	<Text>text="螭骨盘纹藏万象，罗经指路入行囊。" font=100 </text>						
 232313	28902			络珠垂	<Text>text="使用：可触发特殊效果\\\n" font=105 </text><Text>text="金缕络红珠，垂光照影疏。" font=100 </text>						
 232314	28903			璨影栖	<Text>text="使用：可触发特殊效果\\\n" font=105 </text><Text>text="璨光蝶影栖眉畔，珠泪无声映月明。" font=100 </text>						
+232315	28947			霜礼冰镞	<Text>text="使用：可触发特殊效果\\\n" font=105 </text><Text>text="天宝元年，安婉儿经令狐伤引荐，赴东天山冰川宫访学。入冬后，她收到史朝义从平卢托商旅辗转捎来的几支新箭和一绺赤雷龙血马换下的鬃毛。另附家书一纸：“阿雷仍不许旁人近身，添料刷鬃皆由我来。府中诸事安好，阿姐勿念。”\n平卢亦有冬雪，却没有天山经年不化的寒晶。安婉儿取寒晶依照惯用形制琢成冰镞，待翌春商旅东返时托其带回平卢。史朝义将冰镞珍藏多年，待安婉儿受封长公主，他特意取出这份旧物，将其制成霜礼之箭，作为贺礼送还阿姐手中，愿她所向皆捷。塞上冬雪几度消融，二人情谊却如天山寒晶，经年未改。" font=100 </text>						
+232316	28948			离殇	<Text>text="使用：可触发特殊效果\\\n" font=105 </text><Text>text="延年宗锻骨坛中，囚禁着许多被选为“鼎器”的人。即便同陷地狱，东方未暝仍因异瞳被斥为“妖女”。每逢筛选，资质稍逊者便被处死，尸骨弃于坛中。死后，他们终于不再讥笑她的眼睛，也不再躲避她的触碰。可尸骨终会腐朽，连这份迟来的安静也无法长存。\n东方未暝用他们惨白的遗骨制成骨剪“离殇”，又以此剪修整遗骨，将其拼缝成人偶，仿佛如此便能阻止死亡带来的离别。这些沉默的“同伴”，也成了绝境中唯一不会离弃她的存在。" font=100 </text>						
 233687	25579			苦昼	<Text>text="径长一尺五分，重一斤。\n魏衡身死突然，宜华正居五台山中，忽见卿珩匆忙而来。其后是近乎无尽的死士，要取她们性命。\n时值秋分，昼短如夜，她却只觉炽日如火，让她无所遁形。追随者死尽，丝轮破碎。她近乎绝望，却见山中野草蔓生，短暂喘息之时，卿珩取苇草编成丝轮，紧握她的手：活到日暮之时，我们便可远远遁逃。\n终于日薄虞渊，又逢星夜过晓，待她们狼狈出山，云台八络只余其二。胜利忽至，遁逃无人再提。此战隐元会元气大伤，二人忙于诸事，少有见面之时。又秋分，卿珩与她在墓前对饮，赠她牵丝轮。其上日轮熠熠，以作纪念——太阳也被战胜，此后再没什么能挡我们的道。\n秘金入手冰冷，焰环锋锐如刀，她接过礼物，忽而察觉，其实自己更喜欢彼时苇草。" font=100 </text>						
 233688	25577			苦昼	<Text>text="径长一尺五分，重一斤。\n魏衡身死突然，宜华正居五台山中，忽见卿珩匆忙而来。其后是近乎无尽的死士，要取她们性命。\n时值秋分，昼短如夜，她却只觉炽日如火，让她无所遁形。追随者死尽，丝轮破碎。她近乎绝望，却见山中野草蔓生，短暂喘息之时，卿珩取苇草编成丝轮，紧握她的手：活到日暮之时，我们便可远远遁逃。\n终于日薄虞渊，又逢星夜过晓，待她们狼狈出山，云台八络只余其二。胜利忽至，遁逃无人再提。此战隐元会元气大伤，二人忙于诸事，少有见面之时。又秋分，卿珩与她在墓前对饮，赠她牵丝轮。其上日轮熠熠，以作纪念——太阳也被战胜，此后再没什么能挡我们的道。\n秘金入手冰冷，焰环锋锐如刀，她接过礼物，忽而察觉，其实自己更喜欢彼时苇草。" font=100 </text>						
 233689	25578			苦昼	<Text>text="径长一尺五分，重一斤。\n魏衡身死突然，宜华正居五台山中，忽见卿珩匆忙而来。其后是近乎无尽的死士，要取她们性命。\n时值秋分，昼短如夜，她却只觉炽日如火，让她无所遁形。追随者死尽，丝轮破碎。她近乎绝望，却见山中野草蔓生，短暂喘息之时，卿珩取苇草编成丝轮，紧握她的手：活到日暮之时，我们便可远远遁逃。\n终于日薄虞渊，又逢星夜过晓，待她们狼狈出山，云台八络只余其二。胜利忽至，遁逃无人再提。此战隐元会元气大伤，二人忙于诸事，少有见面之时。又秋分，卿珩与她在墓前对饮，赠她牵丝轮。其上日轮熠熠，以作纪念——太阳也被战胜，此后再没什么能挡我们的道。\n秘金入手冰冷，焰环锋锐如刀，她接过礼物，忽而察觉，其实自己更喜欢彼时苇草。" font=100 </text>						
@@ -204926,34 +204928,34 @@ ItemID	IconID	BigIconID	SoundID	Name	Desc	Requirement	MobileDesc	CanMutiUse	Muti
 240907	22893			寄长风	<Text>text="古渡灯明留客梦，一襟清意寄长风。" font=100 </text>						
 240908	27014			疏雨落	<Text>text="一枕清霜浸月华，半帘疏雨落灯花。" font=100 </text>						
 240909	2845			陌微尘	<Text>text="月落寒潭照素影，风来长陌动微尘。" font=100 </text>						
-240910	28477			枯髓回春_测试用	<Text>text="枯髓回春血未冷，断骨续命气重生。" font=100 </text>						
-240911	28477			引毒归元_测试用	<Text>text="引毒归元三寸气，残火不熄照空林。" font=100 </text>						
-240912	28477			一线悬魂_测试用	<Text>text="一线悬魂人似死，落雪无声夜自愈。" font=100 </text>						
-240913	28481			千山沐_测试用	<Text>text="瑞霭千山绕，风定玉珠悬。" font=100 </text>						
-240914	28481			万籁千山_测试用	<Text>text="云根生瑞草，九光耀碧岑。" font=100 </text>						
-240915	28481			沧溟游_测试用	<Text>text="麟游青嶂外，祥光映海河。" font=100 </text>						
+240910	28477			春醒青	<Text>text="冻土初开春有信，东风吹醒万畴青。" font=100 </text>						
+240911	28477			烟煦寒扉	<Text>text="万姓悲欢皆入眼，愿教寒户有炊烟。" font=100 </text>						
+240912	28477			说丰穗	<Text>text="稻浪千层翻落日，一担秋色过长堤。" font=100 </text>						
+240913	28481			朽骸舞	<Text>text="朽骨牵丝犹作舞，空眸不识眼前人。" font=100 </text>						
+240914	28481			参商孤	<Text>text="参商错落无归路，长宵尽处葬孤魂。" font=100 </text>						
+240915	28481			吹梦关	<Text>text="断戟沉沙人未还，秋风吹梦到乡关。" font=100 </text>						
 240916	28479			测试装备	<Text>text="竹铃摇落千山月，一诺深藏墨色温。" font=100 </text>						
 240917	28479			测试装备	<Text>text="野火燎原烧不尽，春风卷地雪生根。" font=100 </text>						
 240918	28479			测试装备	<Text>text="计得计失终是梦，山河不语送晨昏。" font=100 </text>						
-240919	1230			花待明	<Text>text="清风细雨洗尘痕，花明小径待归人。" font=100 </text>						
-240920	1234			惊梦客	<Text>text="松影横窗侵夜色，夜雨敲窗惊梦客。" font=100 </text>						
-240921	1231			霜落川	<Text>text="云野风起吹芦荡，霜落长川照远荒。" font=100 </text>						
-240922	28477			铁幕沉渊_测试用	<Text>text="铁幕沉渊气如山，万刃难入寸步寒。" font=100 </text>						
-240923	28477			化骨承风_测试用	<Text>text="化骨承风力已散，柔水裂石势无边。" font=100 </text>						
-240924	28477			藏形匿迹_测试用	<Text>text="藏形匿迹身似烟，鬼影无踪刀自偏。" font=100 </text>						
-240925	28477			虚实相生_测试用	<Text>text="虚实相生形难觅，暗雷伏地敌先寒。" font=100 </text>						
-240926	28481			御波逐影_测试用	<Text>text="跨鲤寻仙迹，骑鲸入海门。" font=100 </text>						
-240927	28481			锋霞沐_测试用	<Text>text="狼烟立马横刀处，火里挥戈敌破时。" font=100 </text>						
-240928	28481			金鸣渡_测试用	<Text>text="金音渡荒野，石影锁寒峰。" font=100 </text>						
-240929	28481			动星辰_测试用	<Text>text="一喝散作苍崖雪，半影浮沉碧落星。" font=100 </text>						
+240919	1230			遥雪籁	<Text>text="空楼一夜听风雪，旧梦三更未肯休。" font=100 </text>						
+240920	1234			月边芜	<Text>text="西风吹老边城草，霜月无声照断垣。" font=100 </text>						
+240921	1231			霜缄夜	<Text>text="半城烟水浸冷月，长街一夜覆新霜。" font=100 </text>						
+240922	28477			濯新露	<Text>text="一寸新苗承雨露，几番寒暑候丰年。" font=100 </text>						
+240923	28477			千稔青	<Text>text="好雨无声滋沃野，千畴一夜抱新青。" font=100 </text>						
+240924	28477			铸垣心	<Text>text="千仞坚城犹可破，万众同心固金汤。" font=100 </text>						
+240925	28477			离熄锋	<Text>text="百工若为苍生计，岂教机巧作兵戈。" font=100 </text>						
+240926	28481			冢枯尘	<Text>text="寒芒一线穿枯骨，白月无声照旧尘。" font=100 </text>						
+240927	28481			挽客魂	<Text>text="长索回空缠客影，木身无语摄人魂。" font=100 </text>						
+240928	28481			移宸曜	<Text>text="黄道回旋移斗柄，宸曜转寰破天衡。" font=100 </text>						
+240929	28481			血烬问	<Text>text="旧垒残旗皆血证，未偿宿债付刀锋。" font=100 </text>						
 240930	28479			测试装备	<Text>text="铁衣远戍经年骨，何处归鸿认旧村。" font=100 </text>						
 240931	28479			测试装备	<Text>text="黄河九曲淘沙尽，青史几行姓字存。" font=100 </text>						
 240932	28479			测试装备	<Text>text="陇云垂野天低树，青穗千村未肯荒。" font=100 </text>						
 240933	28479			测试装备	<Text>text="蜀道烟销天欲晓，一肩风雨不言归。" font=100 </text>						
-240934	4258			风云阔	<Text>text="笑看风云千里阔，独凭侠气镇八方。" font=100 </text>						
-240935	1228			任孤舟	<Text>text="云起青冥开远岫，江天浩荡任孤舟。" font=100 </text>						
-240936	1229			晚山青	<Text>text="檐铃初歇暮云低，雨过空阶晚山青。" font=100 </text>						
-240937	1233			动寒星	<Text>text="月照孤窗霜满庭，砧声入夜动寒星。" font=100 </text>						
+240934	4258			霜镝遥	<Text>text="银镫踏碎长河月，羽箭穿云过朔风。" font=100 </text>						
+240935	1228			月候空扉	<Text>text="明月曾随征骑远，今宵空照旧营门。" font=100 </text>						
+240936	1229			朔暮碎野	<Text>text="飞骑卷尘掩落日，鸣镝破空慑晚霜。" font=100 </text>						
+240937	1233			寂清芒	<Text>text="寂夜屏息风声止，一点寒芒没远山。" font=100 </text>						
 240938	24371			劫风链							
 240939	24371			燎影链							
 240940	24371			煞阙链							
@@ -252231,7 +252233,7 @@ ItemID	IconID	BigIconID	SoundID	Name	Desc	Requirement	MobileDesc	CanMutiUse	Muti
 294382	2287	0	1	百战神兵匣·求败	<Text>text="使用：获得一件25人英雄阆风悬城秘境级别的适合当前门派使用的精简装备、特效腰坠、特效武器，或本赛季不绑定的无修装备。\\\n" font=105 </text><Text>text="历战前尘，百战成锋。据说其中珍藏着神兵利器……" font=100 </text>			1	打开宝箱获得装备	8;12	
 294383	1137	0	1	斗笠	<Text>text="一顶朴素的斗笠，但是看起来编织得很精细。" font=100 </text>			0			
 294384	2263	0	7	《铁骨衣·秘卷》	<Text>text="使用：帮助结缘侠客【岳仲山】领悟一层武学境界。\\\n" font=105 </text><Text>text="此功运之有如铁甲在身，攻守兼备，近身者周身如芒在刺，亦难伤其分毫。" font=100 </text>						
-294385	1380	0	7	虚影残篇	<Text>text="携带：可以消耗一本将任意百战异闻录招式由八重学习到九重。在武学界面上学习百战异闻录招式会消耗此道具。注意：该道具将会在下个百战新赛季更新后失效！\\\n" font=105 </text><Text>text="一本年代久远的孤本秘籍。上有宗师留存其中的武学剑意，在书页间交织幻化出演武的虚影。一旦剑意散尽，书中虚影也将荡然无存。注意：该道具将会在下个百战新赛季更新后失效！" font=100 </text>					12	
+294385	1380	0	7	虚影残篇	<Text>text="携带：可以消耗一本将任意百战异闻录招式由八重学习到九重。在武学界面上学习百战异闻录招式会消耗此道具。注意：该道具将会2026年12月21号更新后失效，请抓紧使用！\\\n" font=105 </text><Text>text="一本年代久远的孤本秘籍。上有宗师留存其中的武学剑意，在书页间交织幻化出演武的虚影。一旦剑意散尽，书中虚影也将荡然无存。注意：该道具将会2026年12月21号更新后失效，请抓紧使用！" font=100 </text>					12	
 294386	22437	0	1	徊影悟心奇遇测试道具	<Text>text="使用：测试触发奇遇徊影悟心" font=105 </text>			0			
 294388	604	0		素绡浅荷礼盒	<Text>text="使用：获得以下道具。\\\n" font=105 </text><Text>text="可交易外观：外装：素绡浅荷·衣一件，发型：素绡浅荷·白发一件，发型：素绡浅荷·黑发一件。" font=100 </text>						
 294389	293		1	刺客之王画像	<Text>text="使用：查看顶尖刺客画像\\\n" font=105 </text><Text>text="绘有数名唐门顶尖刺客的画像。他们都曾被选入唐门的一场绝密试炼，在层层淘汰与生死磨炼中活到了最后。至于那场试炼究竟为何而设，唐门中已鲜有人愿意提起。" font=100 </text>						
@@ -253887,6 +253889,7 @@ ItemID	IconID	BigIconID	SoundID	Name	Desc	Requirement	MobileDesc	CanMutiUse	Muti
 296068	1241	0	1	时运	<Text>text="获得该称号后可同步解锁同名环身特效。\n时运如轮转，随缘心自宽。" font=100 </text>			0			
 296070	27964	0		隐元秘宝·鸣铮玉	<Text>text="使用：增加1点不占周上限的鸣铮玉。\\\n" font=105 </text><Text>text="清铮有灵，玉蕴成珍。" font=100 </text>			1	增加鸣铮玉数值	3	
 296071	28204	0	5	精密机枢	<Text>text="此为墨家偃甲常用的精密零件，机轮相衔，毫厘不差。\n可通过云州、渝州、陕州主线任务与苍生铸世探索玩法获得。" font=100 </text>			0			
+296072	572		2	副本测试_东方未暝							
 296073	12372	0	1	今昔之感	<Text>text="使用：获得纪念成就“今昔之感”、同名名片徽章、个人空间的同名个性标签。\\\n" font=105 </text><Text>text="回望万里山河如昨，幸逢江湖故人同行。" font=100 </text>			0			
 296074	13563	0		明应修行盒·铸世（直升30级）	<Text>text="使用：获得以下道具，不过未加入门派的侠士将直接获取流派装备。\\\n" font=105 </text><Text>text="[明应修缘丹·铸世]" name="iteminfolink" eventid=513 script="this.nVersion=0 this.dwTabType=5 this.dwIndex=89290 this.OnItemLButtonDown=function() OnItemLinkDown(this) end" font=100 r=255 g=164 b=0 </text><Text>text="，" font=100 </text><Text>text="[九花玉露散]" name="iteminfolink" eventid=513 script="this.nVersion=0 this.dwTabType=5 this.dwIndex=40608 this.OnItemLButtonDown=function() OnItemLinkDown(this) end" font=100 r=0 g=126 b=255 </text><Text>text="1000个，" font=100 </text><Text>text="[轻容百花包]" name="iteminfolink" eventid=513 script="this.nVersion=0 this.dwTabType=8 this.dwIndex=4023 this.OnItemLButtonDown=function() OnItemLinkDown(this) end" font=100 r=0 g=126 b=255 </text><Text>text="4个，" font=100 </text><Text>text="[拂晓]" name="iteminfolink" eventid=513 script="this.nVersion=0 this.dwTabType=8 this.dwIndex=24920 this.OnItemLButtonDown=function() OnItemLinkDown(this) end" font=100 r=0 g=126 b=255 </text><Text>text="1匹。\n全门派可用，使用【明应修缘丹·铸世】后可获得28800金新手启动资金，及438品秘境挑战和竞技对抗装备，并镶嵌配套五彩石和五行石，角色等级提升至30级。" font=100 </text>						
 296075	6627	0		明应修缘丹·铸世	<Text>text="使用：服用后阅历可迅速提升，等级将直接提升至30级！并获得额外物品。\\\n" font=105 </text><Text>text="不可思议的神秘丹药，服用后会令阅历剧增。\n获得28800金新手启动资金以及438品秘境挑战和竞技对抗装备。\n注意：未加入门派的侠士，将直接获取流派装备箱。" font=100 </text>						
@@ -254903,7 +254906,7 @@ ItemID	IconID	BigIconID	SoundID	Name	Desc	Requirement	MobileDesc	CanMutiUse	Muti
 297125	28853	0		金阙待狸·沉幽·白发	<Text>text="使用：可获得 金阙待狸·沉幽·白发" font=105 </text>						
 297128	13456		1	侍浴闲卿				1	你确定放入园宅物件仓库吗?		
 297657	14697	0	1	隐元秘宝·往岁名望	<Text>text="使用：获得100点名望令·往岁，不受周获取上限限制。" font=105 </text>			1	获得100点名望令·往岁，不占周上限	3	
-297658	28036	0	1	隐元秘宝·功勋	<Text>text="使用：获得100点功勋，不受周获取上限限制。" font=105 </text>			1	增加100点功勋，不占周上限	3	
+297658	28036	0	1	隐元秘宝·功勋	<Text>text="使用：获得1点功勋，不受周获取上限限制。" font=105 </text>			1	增加1点功勋，不占周上限	3	
 297659	28861	0		轻戎向野·衣	<Text>text="使用：可获得外装：轻戎向野·衣。" font=105 </text>						
 297660	28860	0		轻戎向野·黑发	<Text>text="使用：可获得 轻戎向野·黑发" font=105 </text>						
 297661	1241		1	踏雪寻梅	<Text>text="“啾啾啾！”\n风雪尽处，红梅枝头，白雀啁啾。\n获得该称号后可同步解锁同名脚印特效。" font=100 </text>			0			
@@ -255426,6 +255429,7 @@ ItemID	IconID	BigIconID	SoundID	Name	Desc	Requirement	MobileDesc	CanMutiUse	Muti
 298221	6202	0	1	星弈云台·蹑灵裤	<Text>text="使用：本周每获得5000点战阶积分，可以开启一次瑰石获得如下的装备，每周最多开启二个。\\\n" font=105 </text><Text>text="[星弈云台·蹑灵裤]" name="iteminfolink" eventid=513 script="this.nVersion=0 this.dwTabType=7 this.dwIndex=113324 this.OnItemLButtonDown=function() OnItemLinkDown(this) end" font=100 r=255 g=40 b=255 </text><Text>text="。" font=100 </text>			0			
 298222	6202	0	1	星弈云台·玉枢裤	<Text>text="使用：本周每获得5000点战阶积分，可以开启一次瑰石获得如下的装备，每周最多开启二个。\\\n" font=105 </text><Text>text="[星弈云台·玉枢裤]" name="iteminfolink" eventid=513 script="this.nVersion=0 this.dwTabType=7 this.dwIndex=113325 this.OnItemLButtonDown=function() OnItemLinkDown(this) end" font=100 r=255 g=40 b=255 </text><Text>text="。" font=100 </text>			0			
 298223	6202	0	1	星弈云台·幻蜃裤	<Text>text="使用：本周每获得5000点战阶积分，可以开启一次瑰石获得如下的装备，每周最多开启二个。\\\n" font=105 </text><Text>text="[星弈云台·幻蜃裤]" name="iteminfolink" eventid=513 script="this.nVersion=0 this.dwTabType=7 this.dwIndex=113326 this.OnItemLButtonDown=function() OnItemLinkDown(this) end" font=100 r=255 g=40 b=255 </text><Text>text="。" font=100 </text>			0			
+298225	22578	0		妖邪退散	<Text>text="使用：解锁名片装饰贴花：妖邪退散。" font=105 </text>						
 298264	2350		1	普通洛阳之战·突利和顺·丁卯	<Text>text="使用：在普通洛阳之战秘境使用，首领突利和顺可额外掉落如下装备。\\\n" font=105 </text><Text>text="[合烁项饰]" name="iteminfolink" eventid=513 script="this.nVersion=0 this.dwTabType=8 this.dwIndex=49838 this.OnItemLButtonDown=function() OnItemLinkDown(this) end" font=100 r=255 g=40 b=255 </text><Text>text="。" font=100 </text>			0			
 298265	2350		1	普通洛阳之战·突利和顺·丁辰	<Text>text="使用：在普通洛阳之战秘境使用，首领突利和顺可额外掉落如下装备。\\\n" font=105 </text><Text>text="[日分项饰]" name="iteminfolink" eventid=513 script="this.nVersion=0 this.dwTabType=8 this.dwIndex=49839 this.OnItemLButtonDown=function() OnItemLinkDown(this) end" font=100 r=255 g=40 b=255 </text><Text>text="。" font=100 </text>			0			
 298266	2350		1	普通洛阳之战·突利和顺·丁巳	<Text>text="使用：在普通洛阳之战秘境使用，首领突利和顺可额外掉落如下装备。\\\n" font=105 </text><Text>text="[靡极项饰]" name="iteminfolink" eventid=513 script="this.nVersion=0 this.dwTabType=8 this.dwIndex=49840 this.OnItemLButtonDown=function() OnItemLinkDown(this) end" font=100 r=255 g=40 b=255 </text><Text>text="。" font=100 </text>			0			
@@ -255450,6 +255454,10 @@ ItemID	IconID	BigIconID	SoundID	Name	Desc	Requirement	MobileDesc	CanMutiUse	Muti
 298285	2350		1	普通洛阳之战·史朝义·癸子	<Text>text="使用：在普通洛阳之战秘境使用，首领史朝义可额外掉落如下装备。\\\n" font=105 </text><Text>text="[击明裤]" name="iteminfolink" eventid=513 script="this.nVersion=0 this.dwTabType=7 this.dwIndex=112203 this.OnItemLButtonDown=function() OnItemLinkDown(this) end" font=100 r=255 g=40 b=255 </text><Text>text="。" font=100 </text>			0			
 298286	2350		1	普通洛阳之战·史朝义·癸丑	<Text>text="使用：在普通洛阳之战秘境使用，首领史朝义可额外掉落如下装备。\\\n" font=105 </text><Text>text="[候秀裤]" name="iteminfolink" eventid=513 script="this.nVersion=0 this.dwTabType=7 this.dwIndex=112204 this.OnItemLButtonDown=function() OnItemLinkDown(this) end" font=100 r=255 g=40 b=255 </text><Text>text="。" font=100 </text>			0			
 298287	2350		1	普通洛阳之战·史朝义·癸寅	<Text>text="使用：在普通洛阳之战秘境使用，首领史朝义可额外掉落如下装备。\\\n" font=105 </text><Text>text="[除芒裤]" name="iteminfolink" eventid=513 script="this.nVersion=0 this.dwTabType=7 this.dwIndex=112205 this.OnItemLButtonDown=function() OnItemLinkDown(this) end" font=100 r=255 g=40 b=255 </text><Text>text="。" font=100 </text>			0			
+298292	294		1	一纸新宅契	<Text>text="一份已经办妥的新宅契书，房款全免，另赠一套入住衣物。业主姓名与你分毫不差，只是签名处的笔迹，你不记得何时写过。\n" font=100 </text><Text>text="右键查阅入住须知。" font=105 </text>			0			
+298415	9292			秘境宝藏·浮屠寂庐·上·奇	<Text>text="携带：可CtrlB打开【秘境商店】—【绝世装备】—【秘境宝藏】换取浮屠寂庐东方未瞑掉落的黄字特效腰带或戒指。\\\n" font=105 </text><Text>text="不可放入共享仓库。" font=100 </text>		<Text>text="携带：可在打开【秘境商店】—【绝世装备】—【秘境宝藏】换取浮屠寂庐东方未瞑掉落的黄字特效腰带或戒指。\\\n" font=105 </text><Text>text="不可放入共享仓库。" font=100 </text>	0		1	
+298416	9292			秘境宝藏·浮屠寂庐·下·奇	<Text>text="携带：可CtrlB打开【秘境商店】—【绝世装备】—【秘境宝藏】换取浮屠寂庐安婉儿掉落的黄字特效护手。\\\n" font=105 </text><Text>text="不可放入共享仓库。" font=100 </text>		<Text>text="携带：可在打开【秘境商店】—【绝世装备】—【秘境宝藏】换取浮屠寂庐安婉儿掉落的黄字特效护手。\\\n" font=105 </text><Text>text="不可放入共享仓库。" font=100 </text>	0		1	
+298479	1241		1	踏清辉	<Text>text="使用：右键点击使用，使用后可获得同名脚印特效。\\\n" font=105 </text><Text>text="踏霜生月，清辉无痕。" font=100 </text>		<Text>text="使用：使用后可获得同名脚印特效。\\\n" font=105 </text><Text>text="踏霜生月，清辉无痕。" font=100 </text>				
 481713	434			绝境·横扫六合	<Text>text="使用：获得技能绝境·横扫六合\\\n" font=105 </text><Text>text="对周围5尺5个目标造成伤害，若只命中单个目标则伤害提高100%。" font=100 </text>						
 481714	1511			绝境·捕风式	<Text>text="使用：获得技能绝境·捕风式\\\n" font=105 </text><Text>text="对目标造成伤害，并使其移动速度降低20%，持续3秒。" font=100 </text>						
 481715	1510			绝境·抱残式	<Text>text="使用：获得技能绝境·抱残式\\\n" font=105 </text><Text>text="使目标跳跃能力降低，移动速度降低48%，持续8秒。" font=100 </text>						
