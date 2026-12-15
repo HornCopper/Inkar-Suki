@@ -682,7 +682,7 @@ class Equip:
 
         # ColorStone
         if str(self.jcl_line[0]) in ["0", "1"]:
-            if self._color_stone == 0 and len(self.jcl_line[4]) > 3:
+            if len(self.jcl_line[4]) > 3:
                 self._color_stone_source = (self.jcl_line[4][3][0] == 0)
                 self._color_stone = self.jcl_line[4][3][1]
             if int(self._color_stone) > 0:
@@ -1390,13 +1390,16 @@ class JX3PlayerAttribute:
         equips_data = parse_plugin_data(data)
         equips_lines = []
         for each_equip in equips_data:
-            if each_equip["nPos"] not in range(0, 12 + 1):
+            position = each_equip["nPos"]
+            if position not in range(0, 12 + 1):
                 continue
-            if each_equip["nPos"] == 1 and kungfu_id not in [10144, 10145]:
+            if position == 1 and kungfu_id not in [10144, 10145]:
                 continue
             diamonds = []
             for each_diamond in each_equip["aDiamondEnchant"]:
-                if each_diamond in range(6210, 6217 + 1):
+                if each_diamond == 0:
+                    diamonds.append([5, 0])
+                elif each_diamond in range(6210, 6217 + 1):
                     diamonds.append([
                         5,
                         each_diamond - 6210 + 24441,
@@ -1411,14 +1414,16 @@ class JX3PlayerAttribute:
                         5,
                         each_diamond - 6218 + 24441 + 1,
                     ], )
-            if each_equip["dwItemFEAEnchantID"] != 0:
-                diamonds.append([
-                    0,
-                    each_equip["dwItemFEAEnchantID"],
-                ], )
+            is_melee_weapon = position in (0, 1)
+            color_stone_id = each_equip["dwItemFEAEnchantID"]
+            if is_melee_weapon:
+                # 五彩石占第四孔，ID 0 表示该武器明确未镶嵌。
+                diamonds.extend([[5, 0] for _ in range(3 - len(diamonds))])
+            if is_melee_weapon or color_stone_id != 0:
+                diamonds.append([0, color_stone_id])
             equips_lines.append(
                 [
-                    int(each_equip["nPos"]),
+                    int(position),
                     int(each_equip["dwTabType"]),
                     int(each_equip["dwTabIndex"]),
                     int(each_equip["nStrengthLevel"]),

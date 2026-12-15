@@ -224,5 +224,10 @@ def normalize_calculator_jcl_data(jcl_data: list[list]) -> list[list]:
         for equip_line in normalized_data:
             if int(equip_line[0]) == 1:
                 equip_line[3] = primary_weapon_line[3]
-                equip_line[4] = [list(slot) if isinstance(slot, list) else slot for slot in primary_weapon_line[4]]
+                primary_slots = [list(slot) if isinstance(slot, list) else slot for slot in primary_weapon_line[4]]
+                if len(equip_line[4]) > 3:
+                    inherited_diamonds = primary_slots[:3]
+                    equip_line[4][:len(inherited_diamonds)] = inherited_diamonds
+                else:
+                    equip_line[4] = primary_slots
     return normalized_data
