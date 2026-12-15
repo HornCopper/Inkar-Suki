@@ -28,7 +28,7 @@ from src.utils.database.attributes import (
     split_display_attributes,
 )
 from src.utils.database import rank_db
-from src.utils.database.classes import EquipmentRatingDpsRank
+from src.utils.database.classes import EquipmentRatingDpsRank, RoleData
 from src.utils.database.constant import (
     CRITICAL_DAMAGE_DIVISOR,
     CRITICAL_DIVISOR,
@@ -240,13 +240,13 @@ SPECIAL_PVE_KUNGFU_TAGS = {
 }
 EQUIPMENT_RATING_USAGE = (
     "装备评级使用步骤：\n"
-    "1. 先提交属性：提交属性 <服务器> <角色名> <心法> <茗伊装备导出码>\n"
-    "   例如：提交属性 剑胆琴心 倦收天 太虚剑意 <从茗伊复制的整段装备导出码>\n"
-    "   注意：导出码与心法之间要有个空格\n"
+    "1. 先查询属性：属性 <服务器> <角色名> [心法]\n"
+    "   若未查到 PVE 装备，可使用：提交属性 <服务器> <角色名> <心法> <茗伊装备导出码>\n"
     "2. 再执行评级：装备评级 <服务器> <角色名/ID> [心法] [评级列表]\n"
     "   或：装备评级 <魔盒配装ID> [评级列表]\n"
+    "   没有专用评级循环时，会自动显示可选循环。\n"
     "   例如：装备评级 剑胆琴心 倦收天 太虚剑意\n"
-    "3. 查看目前支持心法：装备评级支持 或 装备评级支持 <心法名>\n"
+    "3. 查看可直接评级的心法：装备评级支持 或 装备评级支持 <心法名>\n"
     "帮助：装备评级 help"
 )
 EQUIPMENT_RATING_HELP_KEYWORDS = {"help", "帮助", "？", "?"}
@@ -1513,6 +1513,10 @@ async def get_equipment_rating_support_status(kungfu_id: int) -> bool | None:
 async def is_equipment_rating_supported_kungfu(kungfu_id: int) -> bool:
     return await get_equipment_rating_support_status(kungfu_id) is True
 
+async def _equipment_rating_needs_loop_selection(kungfu_id: int) -> bool:
+    return (Kungfu.with_internel_id(kungfu_id).abbr != "N"
+            and await get_equipment_rating_support_status(kungfu_id) is False)
+
 def _supported_kungfu_sort_key(item: dict[str, Any]) -> int:
     try:
         return int(item.get("kungfu_id") or 0)
@@ -1536,13 +1540,13 @@ def _season_group_sort_key(group: tuple[str, list[dict[str, Any]]]) -> tuple[int
 def _format_supported_kungfu_list(data: dict[str, Any]) -> str:
     kungfus = data.get("kungfus") or []
     if not kungfus:
-        return "当前 calculator 没有可用的装备评级心法。"
+        return "当前没有可直接评级的心法。可发起装备评级查看可选循环。"
     season_groups: dict[str, list[dict[str, Any]]] = {}
     for item in sorted(kungfus, key = _supported_kungfu_sort_key):
         season = _format_jcl_record_brief(item)
         season_groups.setdefault(season, []).append(item)
 
-    lines = [f"当前装备评级支持 {len(kungfus)} 个心法："]
+    lines = [f"当前可直接评级的心法共 {len(kungfus)} 个："]
     for season, items in sorted(season_groups.items(), key = _season_group_sort_key):
         lines.append(f"【{season}】")
         school_groups: dict[str, list[dict[str, Any]]] = {}
@@ -1635,7 +1639,7 @@ async def _fetch_equipment_rating_loop_entries(
         return "治疗心法无需选择循环，请去掉「评级列表」直接发起评级。"
     use_custom_loops = Preference(event.user_id, "", "").setting("计算器来源") == "自定义"
     kungfu_ids = _equipment_rating_kungfu_ids(instance.kungfu_id)
-    public_error = "该心法当前没有可用公共 JCL，默认装备评级仍可使用评级专用 JCL。"
+    public_error = "该心法当前没有可用公共 JCL。"
     results = await asyncio.gather(
         *(_calculator_loop_entries(
             _EquipmentRatingLoopProvider(kungfu_id, instance.calculator_url),
@@ -3106,13 +3110,11 @@ async def _build_equipment_rating_payload_by_kungfu(
     player_data = await _resolve_equipment_rating_player(matcher, server, role_id)
     pve_tag = _equipment_rating_pve_tag(kungfu_id)
     pve_equips = await JX3PlayerAttribute.from_database(int(player_data.globalRoleId), pve_tag, all = True)
-    if pve_equips is None:
-        await matcher.finish(PROMPT.EquipNotFound + "\n或先查询属性检查是否有 PVE 装备的记录。")
     target_equip = next(
-        (equip for equip in pve_equips if equip.kungfu_id == kungfu_id and equip.tag == "PVE"),
+        (equip for equip in pve_equips or [] if equip.kungfu_id == kungfu_id and equip.tag == "PVE"),
         None,
     )
-    if target_equip is None:
+    if target_equip is None and pve_equips:
         pc_kungfu_id = normalize_kungfu_id(kungfu_id)
         if pc_kungfu_id and pc_kungfu_id != kungfu_id:
             target_equip = next(
@@ -3121,7 +3123,9 @@ async def _build_equipment_rating_payload_by_kungfu(
                 None,
             )
     if target_equip is None:
-        await matcher.finish("未找到该心法对应的 PVE 装备，请先提交或查询该心法 PVE 装备后重试。")
+        kungfu_name = Kungfu.with_internel_id(kungfu_id, convert_to_pc = True).name or ""
+        attribute_command = f"属性 {player_data.serverName} {player_data.roleName} {kungfu_name}".rstrip()
+        await matcher.finish(f"未找到该心法对应的 PVE 装备，请先发送「{attribute_command}」查询属性后重试。")
 
     payload = {
         "kungfu_id": int(kungfu_id),
@@ -3244,11 +3248,12 @@ async def _finish_equipment_rating_calculation(
 async def _resolve_bare_equipment_rating_kungfu_id(
     matcher: Matcher,
     state: T_State,
-    global_role_id: int,
+    player_data: RoleData,
     server: str,
     role_arg: str,
     use_public_loop_list: bool,
 ) -> int | None:
+    global_role_id = int(player_data.globalRoleId)
     options = await _rating_pve_kungfu_options(global_role_id)
     if len(options) == 1:
         return int(options[0]["kungfu_id"])
@@ -3262,7 +3267,8 @@ async def _resolve_bare_equipment_rating_kungfu_id(
 
     kungfu_id = await _default_rating_pve_kungfu_id(global_role_id)
     if kungfu_id is None:
-        await matcher.finish("未指定心法，且未找到该玩家可用于自动选择的 PVE 心法装备，请使用：装备评级 <服务器> <角色名> <心法>")
+        attribute_command = f"属性 {player_data.serverName} {player_data.roleName}"
+        await matcher.finish(f"未找到该角色可用于评级的 PVE 装备，请先发送「{attribute_command}」查询属性后重试。")
     return kungfu_id
 
 async def _handle_equipment_rating_pzid(
@@ -3274,7 +3280,7 @@ async def _handle_equipment_rating_pzid(
 ):
     payload, role_name, server_name, rating_equip = await _build_equipment_rating_payload_by_pzid(matcher, pzid)
     kungfu_id = int(payload["kungfu_id"])
-    if use_public_loop_list:
+    if use_public_loop_list or await _equipment_rating_needs_loop_selection(kungfu_id):
         loop_instance = JX3BOXCalculator(kungfu_id = kungfu_id)
         loops = await _fetch_equipment_rating_loop_entries(event, loop_instance)
         if isinstance(loops, str):
@@ -3292,6 +3298,44 @@ async def _handle_equipment_rating_pzid(
         role_name,
         server_name,
         rating_equip,
+    )
+
+async def _handle_equipment_rating_role(
+    event: GroupMessageEvent,
+    matcher: Matcher,
+    state: T_State,
+    server: str,
+    role_arg: str,
+    kungfu_id: int,
+    use_public_loop_list: bool,
+):
+    payload, player_data, rating_equip = await _build_equipment_rating_payload_by_kungfu(
+        matcher,
+        server,
+        role_arg,
+        kungfu_id,
+    )
+    if use_public_loop_list or await _equipment_rating_needs_loop_selection(kungfu_id):
+        loop_instance = UniversalCalculator(kungfu_id = kungfu_id)
+        loops = await _fetch_equipment_rating_loop_entries(event, loop_instance)
+        if isinstance(loops, str):
+            await matcher.finish(loops)
+        state["equipment_rating_server"] = server
+        state["equipment_rating_role_arg"] = role_arg
+        state["equipment_rating_kungfu_id"] = kungfu_id
+        state["equipment_rating_loops"] = loops
+        await matcher.send(_format_equipment_rating_loop_list(loops))
+        return
+
+    await _send_equipment_rating_started(matcher)
+    await _finish_equipment_rating_calculation(
+        matcher,
+        payload,
+        player_data.roleName,
+        player_data.serverName,
+        rating_equip,
+        player_data.roleId,
+        int(player_data.globalRoleId),
     )
 
 async def handle_equipment_rating_support(matcher: Matcher, args: Message):
@@ -3314,7 +3358,7 @@ async def handle_equipment_rating_support(matcher: Matcher, args: Message):
     if item is None:
         kungfu = Kungfu.with_internel_id(kungfu_id, convert_to_pc = True)
         kungfu_name = kungfu.name or "该心法"
-        await matcher.finish(f"当前装备评级暂不支持 {kungfu_name}。")
+        await matcher.finish(f"{kungfu_name} 暂无默认评级方案。可发起装备评级查看可选循环。")
     await matcher.finish(_format_supported_kungfu_detail(item))
 
 async def handle_equipment_rating(event: GroupMessageEvent, matcher: Matcher, state: T_State, args: Message):
@@ -3356,7 +3400,7 @@ async def handle_equipment_rating(event: GroupMessageEvent, matcher: Matcher, st
         kungfu_id = await _resolve_bare_equipment_rating_kungfu_id(
             matcher,
             state,
-            int(player_data.globalRoleId),
+            player_data,
             server,
             arg[1],
             use_public_loop_list,
@@ -3368,34 +3412,7 @@ async def handle_equipment_rating(event: GroupMessageEvent, matcher: Matcher, st
         if kungfu_id is None:
             await matcher.finish(PROMPT.KungfuNotExist)
 
-    if use_public_loop_list:
-        loop_instance = UniversalCalculator(kungfu_id = kungfu_id)
-        loops = await _fetch_equipment_rating_loop_entries(event, loop_instance)
-        if isinstance(loops, str):
-            await matcher.finish(loops)
-        state["equipment_rating_server"] = server
-        state["equipment_rating_role_arg"] = arg[1]
-        state["equipment_rating_kungfu_id"] = kungfu_id
-        state["equipment_rating_loops"] = loops
-        await matcher.send(_format_equipment_rating_loop_list(loops))
-        return
-
-    await _send_equipment_rating_started(matcher)
-    payload, player_data, rating_equip = await _build_equipment_rating_payload_by_kungfu(
-        matcher,
-        server,
-        arg[1],
-        kungfu_id,
-    )
-    await _finish_equipment_rating_calculation(
-        matcher,
-        payload,
-        player_data.roleName,
-        player_data.serverName,
-        rating_equip,
-        player_data.roleId,
-        int(player_data.globalRoleId),
-    )
+    await _handle_equipment_rating_role(event, matcher, state, server, arg[1], kungfu_id, use_public_loop_list)
 
 async def handle_equipment_rating_loop_order(
     event: GroupMessageEvent,
@@ -3403,7 +3420,6 @@ async def handle_equipment_rating_loop_order(
     state: T_State,
     loop_order: Message,
 ):
-    _ = event
     num = loop_order.extract_plain_text().strip()
     if not num.isdigit():
         await matcher.finish("循环选择有误，请重新发起命令！")
@@ -3422,32 +3438,10 @@ async def handle_equipment_rating_loop_order(
         state.pop("equipment_rating_use_public_loop_list", None)
         state.pop("rating_jcl_order", None)
 
-        if use_public_loop_list:
-            loop_instance = UniversalCalculator(kungfu_id = kungfu_id)
-            loops = await _fetch_equipment_rating_loop_entries(event, loop_instance)
-            if isinstance(loops, str):
-                await matcher.finish(loops)
-            state["equipment_rating_kungfu_id"] = kungfu_id
-            state["equipment_rating_loops"] = loops
-            await matcher.send(_format_equipment_rating_loop_list(loops))
+        await _handle_equipment_rating_role(event, matcher, state, server, role_arg, kungfu_id, use_public_loop_list)
+        if "equipment_rating_loops" in state:
             await matcher.reject()
-
-        await _send_equipment_rating_started(matcher)
-        payload, player_data, rating_equip = await _build_equipment_rating_payload_by_kungfu(
-            matcher,
-            server,
-            role_arg,
-            kungfu_id,
-        )
-        await _finish_equipment_rating_calculation(
-            matcher,
-            payload,
-            player_data.roleName,
-            player_data.serverName,
-            rating_equip,
-            player_data.roleId,
-            int(player_data.globalRoleId),
-        )
+        return
 
     loops = state.get("equipment_rating_loops")
     pzid = state.get("equipment_rating_pzid")
@@ -3476,7 +3470,6 @@ async def handle_equipment_rating_loop_order(
     index = int(num)
     if index < 1 or index > len(loops):
         await matcher.finish("超出可选范围，请重新发起命令！")
-    await _send_equipment_rating_started(matcher)
     payload, player_data, rating_equip = await _build_equipment_rating_payload_by_kungfu(
         matcher,
         server,
@@ -3484,6 +3477,7 @@ async def handle_equipment_rating_loop_order(
         kungfu_id,
     )
     payload = _apply_equipment_rating_loop(payload, loops[index - 1])
+    await _send_equipment_rating_started(matcher)
     await _finish_equipment_rating_calculation(
         matcher,
         payload,

@@ -1332,15 +1332,16 @@ html body .guide.rating-help .hero {
   <div class="section">
     <div class="section-title">使用步骤</div>
     <div class="steps">
-      <div class="step"><div class="num">1</div><div>先提交属性：<span class="command">提交属性 &lt;服务器&gt; &lt;角色名&gt; &lt;心法&gt; &lt;茗伊装备导出码&gt;</span></div></div>
+      <div class="step"><div class="num">1</div><div>先查询属性：<span class="command">属性 &lt;服务器&gt; &lt;角色名&gt; [&lt;心法&gt;]</span><br>若未查到 PVE 装备，可使用 <span class="command">提交属性 &lt;服务器&gt; &lt;角色名&gt; &lt;心法&gt; &lt;茗伊装备导出码&gt;</span></div></div>
       <div class="step"><div class="num">2</div><div>再执行评级：<span class="command">装备评级 &lt;服务器&gt; &lt;角色名/ID&gt; [&lt;心法&gt;] [评级列表]</span> 或 <span class="command">装备评级 &lt;魔盒配装ID&gt; [评级列表]</span>
         <div class="examples">
           <div>角色名：<span class="command">装备评级 剑胆琴心 倦收天</span></div>
           <div>评级列表：<span class="command">装备评级 剑胆琴心 倦收天 评级列表</span></div>
           <div>魔盒配装：<span class="command">装备评级 123456 评级列表</span></div>
+          <div>没有专用评级循环时，会自动显示可选循环。</div>
         </div>
       </div></div>
-      <div class="step"><div class="num">3</div><div>查看支持心法：<span class="command">装备评级支持</span> 或 <span class="command">装备评级支持 &lt;心法名&gt;</span></div></div>
+      <div class="step"><div class="num">3</div><div>查看可直接评级的心法：<span class="command">装备评级支持</span> 或 <span class="command">装备评级支持 &lt;心法名&gt;</span></div></div>
     </div>
   </div>
 

@@ -359,7 +359,10 @@ async def format_attribute_submit_success(role_info: RoleData, kungfu_id: int) -
             f"\n选择公共JCL：装备评级 {role_info.serverName} {role_name} 评级列表"
         )
     elif support_status is False:
-        message += f"\n该心法暂不支持装备评级：{kungfu_name}"
+        message += (
+            f"\n{kungfu_name} 暂无默认评级方案，"
+            f"可发送「装备评级 {role_info.serverName} {role_name} {kungfu_name}」查看可选循环。"
+        )
     else:
         message += "\n暂时无法确认该心法是否支持装备评级，请稍后使用 装备评级支持 查询。"
     return message
