@@ -1689,7 +1689,19 @@ def _apply_equipment_rating_loop(payload: dict[str, Any], loop_entry: dict[str, 
 def _percent_from_rating(value: Any, divisor: float, base: float = 0) -> str:
     return _format_percent((_to_float(value) / divisor + base) * 100)
 
-SHORT_GCD_HASTE_KUNGFU_IDS = frozenset({10242, 10243, 100654, 100725, 100726, 101716, 101740, 102278})
+SHORT_GCD_HASTE_KUNGFU_IDS = frozenset({
+    10242,
+    10243,
+    100408,
+    100618,
+    100654,
+    100725,
+    100726,
+    101124,
+    101716,
+    101740,
+    102278,
+})
 BINGXIN_INNATE_HASTE_RATE = 51
 CANGJIAN_INNATE_HASTE_RATE = 82
 CANGJIAN_HASTE_KUNGFU_IDS = frozenset({10144, 10145})
