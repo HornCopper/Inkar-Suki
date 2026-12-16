@@ -1833,6 +1833,12 @@ def _formation_fallback_icon(name: str) -> str:
         return ""
     return _jx3_icon(icon_id)
 
+def _consumable_icon_by_name(name: str) -> str:
+    icon = _item_icon_by_name(name)
+    if icon or not name or name.startswith("苍生·"):
+        return icon
+    return _item_icon_by_name(f"苍生·{name}")
+
 def _adaptive_icon(item: dict[str, Any]) -> str:
     category = str(item.get("category") or "")
     name = str(item.get("name") or "")
@@ -1843,10 +1849,10 @@ def _adaptive_icon(item: dict[str, Any]) -> str:
         )
     for code in item.get("codes") or []:
         icon_name = ADAPTIVE_ICON_ITEM_NAME_BY_CODE.get(str(code))
-        icon = _item_icon_by_name(icon_name or "")
+        icon = _consumable_icon_by_name(icon_name or "")
         if icon:
             return icon
-    icon = _item_icon_by_name(name)
+    icon = _consumable_icon_by_name(name)
     if icon:
         return icon
     return _asset_uri("image", "jx3", "attributes", "unknown.png")
