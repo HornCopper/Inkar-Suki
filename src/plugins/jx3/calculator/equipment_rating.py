@@ -4,6 +4,7 @@ import asyncio
 import json
 import math
 import re
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, cast
 
@@ -317,6 +318,14 @@ ADAPTIVE_DISPLAY_GROUPS = [
     ("home", "家园类（酒 / 香膏 / 创意料理）", {"家园酒", "家园香膏", "创意料理·盛"}),
     ("ingot", "焠晶", {"熔锭", "焠晶"}),
 ]
+# Other.tab 的 (Genre, SubType) 对应评级报告中的消耗品类别。
+RATING_CONSUMABLE_CATEGORIES = {
+    ("14", "2"): "辅助食品",
+    ("14", "3"): "增强食品",
+    ("1", "2"): "辅助药品",
+    ("1", "3"): "增强药品",
+    ("14", "6"): "常规宴席",
+}
 
 def _asset_uri(*parts: str) -> str:
     return Path(build_path(ASSETS, list(parts))).as_uri()
@@ -940,10 +949,10 @@ def _prepare_trial_land(raw: Any) -> dict[str, Any] | None:
             "code": code,
             "group": group,
             "locked_for_haste": locked_for_haste,
-            "icon": _adaptive_icon({
-                "name": name,
-                "codes": [code] if code else [],
-            }, ),
+            "icon": _adaptive_icon(
+                {"name": name, "codes": [code] if code else []},
+                alias_category = "常规宴席" if key.startswith("fixed_") else label,
+            ),
         }
 
     consumables = []
@@ -1833,13 +1842,29 @@ def _formation_fallback_icon(name: str) -> str:
         return ""
     return _jx3_icon(icon_id)
 
-def _consumable_icon_by_name(name: str) -> str:
-    icon = _item_icon_by_name(name)
-    if icon or not name or name.startswith("苍生·"):
-        return icon
-    return _item_icon_by_name(f"苍生·{name}")
+@lru_cache(maxsize = 1)
+def _rating_consumable_aliases() -> dict[tuple[str, str], str]:
+    categories: dict[str, str] = {}
+    for row in TabCache.Other:
+        if len(row) < 6:
+            continue
+        ui_id, genre, subtype = row[3:6]
+        category = RATING_CONSUMABLE_CATEGORIES.get((genre, subtype))
+        if category:
+            categories[ui_id] = category
 
-def _adaptive_icon(item: dict[str, Any]) -> str:
+    icons: dict[tuple[str, str], set[str]] = {}
+    for row in TabCache.Item:
+        if len(row) < 5 or row[0] not in categories:
+            continue
+        item_id, icon_id, _, _, name = row[:5]
+        # 只去掉首段前缀，保留「·精」等后缀。同一别名对应多个图标时不猜测。
+        alias = name.partition("·")[2]
+        if alias and _to_float(icon_id) > 0:
+            icons.setdefault((categories[item_id], alias), set()).add(icon_id)
+    return {key: _jx3_icon(next(iter(ids))) for key, ids in icons.items() if len(ids) == 1}
+
+def _adaptive_icon(item: dict[str, Any], *, alias_category: str = "") -> str:
     category = str(item.get("category") or "")
     name = str(item.get("name") or "")
     if category == "阵眼":
@@ -1847,14 +1872,17 @@ def _adaptive_icon(item: dict[str, Any]) -> str:
             _skill_icon_by_name(name) or _formation_fallback_icon(name)
             or _asset_uri("image", "jx3", "attributes", "unknown.png")
         )
-    for code in item.get("codes") or []:
-        icon_name = ADAPTIVE_ICON_ITEM_NAME_BY_CODE.get(str(code))
-        icon = _consumable_icon_by_name(icon_name or "")
+    names = [ADAPTIVE_ICON_ITEM_NAME_BY_CODE.get(str(code), "") for code in item.get("codes") or []]
+    names.append(name)
+    for icon_name in names:
+        icon = _item_icon_by_name(icon_name)
         if icon:
             return icon
-    icon = _consumable_icon_by_name(name)
-    if icon:
-        return icon
+    if alias_category in RATING_CONSUMABLE_CATEGORIES.values():
+        aliases = _rating_consumable_aliases()
+        for icon_name in names:
+            if icon := aliases.get((alias_category, icon_name)):
+                return icon
     return _asset_uri("image", "jx3", "attributes", "unknown.png")
 
 def _quality_class(detail: dict[str, Any]) -> str:
@@ -2360,7 +2388,12 @@ def _prepare_adaptive_formation(item: Any, rank: int | None = None) -> dict[str,
         "is_adaptive": item.get("source") == "adaptive",
     }
 
-def _prepare_adaptive_consumables(raw: Any, kungfu_id: int = 0) -> dict[str, Any] | None:
+def _prepare_adaptive_consumables(
+    raw: Any,
+    kungfu_id: int = 0,
+    *,
+    use_item_aliases: bool = False,
+) -> dict[str, Any] | None:
     if not isinstance(raw, dict):
         return None
     status = str(raw.get("status") or "")
@@ -2398,7 +2431,7 @@ def _prepare_adaptive_consumables(raw: Any, kungfu_id: int = 0) -> dict[str, Any
         prepared_item = {
             "category": category,
             "name": name,
-            "icon": _adaptive_icon(item),
+            "icon": _adaptive_icon(item, alias_category = category if use_item_aliases else ""),
             "note": " · ".join(note_parts),
             "is_adaptive": item.get("source") == "adaptive",
         }
@@ -2939,6 +2972,7 @@ async def render_equipment_rating_image(
         adaptive_consumables = _prepare_adaptive_consumables(
             data.get("adaptive_consumables"),
             kungfu_id,
+            use_item_aliases = True,
         ),
         trial_land = trial_land,
         xiangzhi_tasks = xiangzhi_tasks,
