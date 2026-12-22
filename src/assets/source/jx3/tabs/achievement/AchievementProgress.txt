@@ -27,4 +27,5 @@ ID	Name	Top	Last	ImagePath 	Frame 	ItemType	ItemID	SFXPath	MobileImagePath
 25	卓绝千古	170000	180000	ui/Image/UICommon/Achievement8.UITex	25	5	49229	data/source/other/新特效/其他/Pss/G_光线01.pss	UIAtlas2_Achievement_AchievementAward_icon_25
 26	逸世绝群	180000	190000	ui/Image/UICommon/Achievement8.UITex	26	5	67765	data/source/other/新特效/其他/Pss/G_光线01.pss	UIAtlas2_Achievement_AchievementAward_icon_26
 27	旷古无两	190000	200000	ui/Image/UICommon/Achievement8.UITex	27	5	76630	data/source/other/新特效/其他/Pss/G_光线01.pss	UIAtlas2_Achievement_AchievementAward_icon_27
-28	天纵奇才	200000	999999	ui/Image/UICommon/Achievement8.UITex	28	5	84085	data/source/other/新特效/其他/Pss/G_光线01.pss	UIAtlas2_Achievement_AchievementAward_icon_28
+28	天纵奇才	200000	210000	ui/Image/UICommon/Achievement8.UITex	28	5	84085	data/source/other/新特效/其他/Pss/G_光线01.pss	UIAtlas2_Achievement_AchievementAward_icon_28
+29	天下识君	210000	999999	ui/Image/UICommon/Achievement8.UITex	29	5	91858	data/source/other/新特效/其他/Pss/G_光线01.pss	UIAtlas2_Achievement_AchievementAward_icon_29

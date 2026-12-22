@@ -344,7 +344,7 @@ battle_rank_matcher = on_command(
     priority = 5,
 )
 
-@battle_rank_matcher.handle()
+# @battle_rank_matcher.handle()
 async def _(event: GroupMessageEvent, msg: Message = CommandArg()):
     if msg.extract_plain_text() == "":
         return

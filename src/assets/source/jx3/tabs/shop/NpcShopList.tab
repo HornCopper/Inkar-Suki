@@ -90,8 +90,8 @@ ShopTemplateID	ShopName	ConfigFile	CanRepair	ScriptName	RequireForceID	PlayerRem
 89	春节-金币·礼盒	Festival\ChunJie_Gold_GiftBox.tab						其他	
 90	春节-金币·封家肉品	Festival\ChunJie_Gold_Hunter.tab						其他	
 91	春节-金币·烟花	Festival\ChunJie_Gold_Lights.tab						其他	1
-92	冬至-货币·佳品	Festival\DongZhi_Currency_Goods.tab						其他	1
-93	冬至-金币·杂货	Festival\DongZhi_Gold_Materials.tab						其他	1
+92	冬至·奇货	Festival\DongZhi_Currency_Goods.tab						其他	1
+93	冬至·佳品	Festival\DongZhi_Gold_Materials.tab						其他	1
 94	冬至-金币·西域商品	Festival\DongZhi_Gold_WestWard.tab						其他	1
 95	端午·粽子	Festival\DuanWu_Gold_Goods.tab						其他	1
 96	端午·粽子材料	Festival\DuanWu_Gold_Materials.tab						其他	1
@@ -410,7 +410,7 @@ ShopTemplateID	ShopName	ConfigFile	CanRepair	ScriptName	RequireForceID	PlayerRem
 409	兑换·桃李饰品	Special\70th_ShiTu_Trinket.tab	1					其他	
 410	冬至-货币·恶人谷205品·武器	Festival\DongZhi_Currency_ER_Lv205_Weapon.tab	1					其他	
 411	冬至-货币·浩气盟205品·武器	Festival\DongZhi_Currency_HQ_Lv205_Weapon.tab	1					其他	
-412	冬至-货币·秘境装备	Festival\DongZhi_Currency_PVE_Lv205.tab	1					其他	1
+412	冬至·装备	Festival\DongZhi_Currency_PVE_Lv205.tab	1					其他	1
 413	冬至-货币·趣味装备	Festival\DongZhi_Currency_PVE_Lv230.tab	1					其他	1
 414	威望-兑换·230-255品浩气盟藏剑装备	Prestige\Transfer_Lv230-255_HQ_CJ.tab	1					装备	
 415	威望-兑换·230-255品浩气盟纯阳装备	Prestige\Transfer_Lv230-255_HQ_CY.tab	1					装备	
@@ -1119,7 +1119,7 @@ ShopTemplateID	ShopName	ConfigFile	CanRepair	ScriptName	RequireForceID	PlayerRem
 1215	石林马场·物资	Craft/horse206.tab			206			其他	
 1216	霸王马场·物资	Craft/horse207.tab			207			其他	
 1217	仙雀梦华裳·珍品	Festival/XianQueMengHuaShang.tab						其他	
-1218	冬至-货币·强化	Festival/Dongzhi_Fumo.tab						其他	1
+1218	冬至·强化	Festival/Dongzhi_Fumo.tab						其他	1
 1219	元旦-货币·强化	Festival\YuanDan_Currency_Fumo.tab	1					其他	1
 1220	春节·强化	Festival/Chunjie_Fumo.tab						其他	1
 1221	元宵·强化	Festival/Yuanxiao_Fumo.tab						其他	1
@@ -1235,7 +1235,7 @@ ShopTemplateID	ShopName	ConfigFile	CanRepair	ScriptName	RequireForceID	PlayerRem
 1335	蚕丛寨·奇货·物资	Popularity/110th_CanCong_Currency.tab	1		255			其他	
 1336	百蛊殿·装备	Popularity/110th_LYDZ_Armor.tab	1		254			装备	
 1337	百蛊殿·物资	Popularity/110th_LYDZ_Goods.tab	1		254			家具	
-1338	家园·物资·每周刷新	Scene/Home_ResetItem.tab	1			1086		家园其他	1
+1338	家园·物资·每周刷新	Scene/Home_ResetItem.tab	1	scripts/Map/家园系统/shop/秘境声望笺购买回调.lua		1086		家园其他	1
 1339	百蛊殿·趣味	Popularity/110th_LYDZ_Fun.tab	1					其他	
 1340	家园管家助战·物资	Scene/Home_ButlerHelp.tab	1					家园其他	
 1341	蚕丛寨·奇货·装备	Popularity/110th_CanCong_CurrencyEquip.tab	1		255			装备	
@@ -1243,7 +1243,7 @@ ShopTemplateID	ShopName	ConfigFile	CanRepair	ScriptName	RequireForceID	PlayerRem
 1343	岱舆诀·残卷	Festival/YunShanJing_small.tab	1					其他	
 1344	岱舆诀·玉简	Festival/YunShanJing_big.tab	1					其他	
 1345	帮会·丹房	Sociaty\DanFang_4.tab						其他	
-1346	冬至-货币·限量	Festival\DongZhi_Limit.tab				1068		其他	1
+1346	冬至·限量	Festival\DongZhi_Limit.tab				1068		其他	1
 1347	康氏泥兰园·物资	Popularity\100th_PQ_KSNLY_good.tab	1		187			其他	
 1348	贺氏商会·物资	Popularity\100th_PQ_HSSH_good.tab	1		189			其他	
 1349	东海丐帮分舵·物资	Popularity\100th_PQ_DHGB_good.tab	1		190			其他	
@@ -1351,7 +1351,7 @@ ShopTemplateID	ShopName	ConfigFile	CanRepair	ScriptName	RequireForceID	PlayerRem
 1461	稻香村·王婆小店	Scene\TaoYuanFeiMeng_WPP.tab						其他	
 1462	乱点香茗·限量	Festival/ChaBaiDao_limit.tab				1156		其他	1
 1463	垂钓客·鱼饵	Scene/Home_FishMan.tab				1086		家园其他	1
-1464	冬至-货币兑换	Festival/DongZhi_Material.tab				1068		其他	1
+1464	冬至·货币	Festival/DongZhi_Material.tab				1068		其他	1
 1465	九老洞·物资	Popularity/120th_JLD_Goods.tab						其他	
 1466	稻香村·王婆小店	Scene\TaoYuanFeiMeng_Goods.tab						其他	
 1467	家园调香材料商	Scene\Home_Perfume.tab						其他	1
@@ -1469,3 +1469,5 @@ ShopTemplateID	ShopName	ConfigFile	CanRepair	ScriptName	RequireForceID	PlayerRem
 1595	渝州·小吃	Scene\YuZhou_Special_1.tab						其他	
 1596	渝州·小吃	Scene\YuZhou_Special_2.tab						其他	
 1597	渝州·小吃	Scene\YuZhou_Special_3.tab						其他	
+1598	诡界求真·物资	Festival/DaoGuiYiXian_Goods.tab				1242		其他	1
+1599	唐军·物资	Popularity/50th_TangJun_Goods.tab			284			家具	1

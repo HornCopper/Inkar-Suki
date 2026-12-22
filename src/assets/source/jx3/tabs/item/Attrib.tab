@@ -116049,3 +116049,14 @@ ID	Value	ModifyType	Param1Min	Param1Max	Param2Min	Param2Max	Group1	Group2	Group3
 116289		atSolarCriticalStrike	444	444												
 116290		atPoisonCriticalStrike	444	444												
 116291		atSolarAndLunarCriticalStrike	444	444												
+116292		atSolarOvercomeBase	369	369												
+116293		atNeutralOvercomeBase	369	369												
+116294		atSolarAndLunarOvercomeBase	369	369												
+116295		atAllTypeCriticalStrike	124	124												
+116296		atAllTypeCriticalDamagePowerBase	46	46												
+116297		atStrainBase	243	243												
+116298		atSolarOvercomeBase	621	621												
+116299		atLunarAttackPowerBase	1079	1079												
+116300		atLunarOvercomeBase	621	621												
+116301		atPoisonOvercomeBase	621	621												
+116302		atSolarAndLunarOvercomeBase	621	621												
