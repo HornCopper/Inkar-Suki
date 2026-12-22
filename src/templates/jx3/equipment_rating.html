@@ -1283,6 +1283,21 @@
             color: #65748a;
         }
 
+        /* 轻重剑各占一行，词条换行时图标仍和自己的详情居中对齐。 */
+        .weapon-group {
+            row-gap: 6px;
+        }
+
+        .weapon-group > .slot-name,
+        .weapon-group > .slot-grade {
+            grid-row: span 2;
+        }
+
+        .weapon-group > .ring-combo-note {
+            grid-column: 4;
+            margin-top: 0;
+        }
+
         .unrated-note {
             font-size: 14px;
             line-height: 1.5;
@@ -2157,6 +2172,7 @@
             flex-shrink: 0;
         }
 
+        .equip-icon.quality5-border,
         .upgrade-equip-icon.quality5-border {
             border-color: #ff9800;
         }
@@ -3190,7 +3206,7 @@
                 {% endif %}
 
                 <div class="slot-list">
-                    {% for slot in slots %}
+                    {% for slot in slots if not weapon_group or slot.location_code not in [0, 1] %}
                     <div class="slot-row">
                         <div class="slot-name">{{ slot.location_name }}</div>
                         <div class="slot-grade">
@@ -3243,6 +3259,40 @@
                         </div>
                     </div>
                     {% endfor %}
+                    {% if weapon_group %}
+                    <div class="slot-row weapon-group">
+                        <div class="slot-name">武器组</div>
+                        <div class="slot-grade">
+                            <img src="{{ weapon_group.grade_icon }}" alt="{{ weapon_group.grade }}">
+                            <div class="slot-score">{{ weapon_group.display_score }}分</div>
+                        </div>
+                        {% for sword in slots if sword.location_code in [0, 1] %}
+                        <img class="equip-icon {{ sword.current.quality_class }}-border" src="{{ sword.current.icon }}" alt="{{ sword.location_name }}">
+                        <div class="equip-info">
+                            <div class="item-title {{ sword.current.quality_class }}">
+                                <span class="upgrade-slot-tag">{{ sword.location_name }}</span>
+                                {{ sword.current.name }} <span>({{ sword.current.level_text }})</span>
+                                <span class="item-attrs">{{ sword.current.attribute_text }}</span>
+                            </div>
+                            {% if sword.current.decoration_chips %}
+                            <div class="decoration-row">
+                                {% for chip in sword.current.decoration_chips %}
+                                <span class="decoration-chip"><img src="{{ chip.icon }}" alt=""><span>{{ chip.text }}</span></span>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                            <div class="best-note">
+                                {% if sword.is_rated %}
+                                单换{{ sword.best_note }} DPS{% if sword.has_haste_adjustment %} · 已按加速折算{% endif %}
+                                {% else %}{{ sword.reason or "单换收益暂无数据" }}{% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                        <div class="ring-combo-note">
+                            最优组合 {{ weapon_group.best.name }}　{{ weapon_group.gain_text }} DPS
+                        </div>
+                    </div>
+                    {% endif %}
                 </div>
 
                 {% if warnings %}
@@ -3315,6 +3365,16 @@
                     <img class="upgrade-equip-icon {{ item.quality_class }}-border" src="{{ item.icon }}" alt="">
                     {% endif %}
                     <div class="upgrade-body">
+                        {% if item.weapons %}
+                        {% for sword in item.weapons %}
+                        <div class="upgrade-title-row"{% if not loop.first %} style="margin-top: 4px"{% endif %}>
+                            <span class="upgrade-slot-tag">{{ sword.location_name }}</span>
+                            <strong class="upgrade-item-name {{ sword.quality_class }}" style="white-space: normal">{{ sword.name }}</strong>
+                            <small>({{ sword.level }})</small>
+                        </div>
+                        <div class="upgrade-attrs" style="white-space: normal">{{ sword.attribute_text }}</div>
+                        {% endfor %}
+                        {% else %}
                         <div class="upgrade-title-row">
                             <span class="upgrade-slot-tag">{{ item.slot }}</span>
                             <strong class="upgrade-item-name {{ item.quality_class }}">{{ item.name }}</strong>
@@ -3323,6 +3383,7 @@
                             {% endif %}
                         </div>
                         <div class="upgrade-attrs">{{ item.attrs }}</div>
+                        {% endif %}
                     </div>
                     <div class="upgrade-gain">
                         <strong>{{ item.gain_text }}</strong>

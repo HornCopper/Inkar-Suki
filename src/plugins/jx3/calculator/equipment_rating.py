@@ -346,7 +346,7 @@ async def _render_equipment_rating_help_image():
         },
     )
 
-SLOT_DISPLAY_ORDER = [4, 3, 8, 12, 10, 11, 5, 9, 6, 7, 2, 0]
+SLOT_DISPLAY_ORDER = [4, 3, 8, 12, 10, 11, 5, 9, 6, 7, 2, 0, 1]
 SLOT_NAME_OVERRIDES = {"上衣": "衣服"}
 MAIN_ATTR_LABELS = {
     "atSpiritBase": "根骨",
@@ -1689,7 +1689,19 @@ def _apply_equipment_rating_loop(payload: dict[str, Any], loop_entry: dict[str, 
 def _percent_from_rating(value: Any, divisor: float, base: float = 0) -> str:
     return _format_percent((_to_float(value) / divisor + base) * 100)
 
-SHORT_GCD_HASTE_KUNGFU_IDS = frozenset({10242, 10243, 100654, 100725, 100726, 101716, 101740, 102278})
+SHORT_GCD_HASTE_KUNGFU_IDS = frozenset({
+    10242,
+    10243,
+    100408,
+    100618,
+    100654,
+    100725,
+    100726,
+    101124,
+    101716,
+    101740,
+    102278,
+})
 BINGXIN_INNATE_HASTE_RATE = 51
 CANGJIAN_INNATE_HASTE_RATE = 82
 CANGJIAN_HASTE_KUNGFU_IDS = frozenset({10144, 10145})
@@ -1993,6 +2005,33 @@ def _prepare_slots(
         prepared.append(row)
     return prepared
 
+def _prepare_weapon_group(group: dict[str, Any]) -> dict[str, Any]:
+    # 双剑同时更换时有共享精炼和属性联动，组合收益必须直接取计算器的联合回放结果。
+    # 两把剑的词条即使相同也各自保留，不能按双戒的同名合并规则缩成一条。
+    weapons = [
+        {**item, "attribute_text": _attr_text(item.get("attribute")), "quality_class": _quality_class(item)}
+        for item in group["items"]
+    ]
+    light, heavy = weapons
+    return {
+        **group,
+        "location_name": "武器组",
+        "is_rated": True,
+        "score_value": group["display_score"],
+        "grade_icon": _grade_icon(group["grade"]),
+        "upgrade_value": group["diff_dps"],
+        "gain_text": _format_signed(group["diff_dps"]),
+        "best": {
+            "name": f"{light['name']} + {heavy['name']}",
+            "icon": _equip_icon(light, location_code = 0),
+            "icon2": _equip_icon(heavy, location_code = 1),
+            "quality_class": _quality_class(light),
+            "quality_class2": _quality_class(heavy),
+            "weapons": weapons,
+        },
+    }
+
+
 def _prepare_header_summary(summary: dict[str, Any], slots: list[dict[str, Any]]) -> dict[str, Any]:
     priority_slots = []
     for slot in slots:
@@ -2102,12 +2141,13 @@ def _prepare_top_upgrades(
             {
                 "slot": str(slot.get("location_name") or ""),
                 "name": str(best.get("name") or "候选装备"),
-                "level": str(best.get("level_text") or _format_plain_int(best.get("level"))),
+                "level": "" if best.get("icon2") else str(best.get("level_text") or _format_plain_int(best.get("level"))),
                 "attrs": str(best.get("attribute_text") or _attr_text(best.get("attribute"))),
                 "icon": str(best.get("icon") or (slot.get("current") or {}).get("icon") or ""),
-                "icon2": "",
+                "icon2": best.get("icon2", ""),
+                "weapons": best.get("weapons"),
                 "quality_class": str(best.get("quality_class") or _quality_class(best)),
-                "quality_class2": "",
+                "quality_class2": best.get("quality_class2", ""),
                 "gain": gain,
                 "gain_text": f"{gain:+.2f}" if metric_unit == "指数" else _format_signed(gain),
                 "unit_text": f"{metric_unit} (+{pct:.1f}%)" if base_metric > 0 else metric_unit,
@@ -2893,8 +2933,14 @@ async def render_equipment_rating_image(
         _to_float(summary.get("rating_current_capacity") or summary.get("current_dps"))
         if is_therapy_rating else _to_float(summary.get("current_dps"))
     )
+    # 联合评级成功才合并双剑。失败或旧接口没有组合时，页头和优先级仍可推荐有效的单换。
+    weapon_group = _prepare_weapon_group(data["weapon_group"]) if data.get("weapon_group") else None
+    priority_slots = slots
+    if weapon_group:
+        priority_slots = [slot for slot in slots if slot["location_code"] not in (0, 1)]
+        priority_slots.append(weapon_group)
     top_upgrades = _prepare_top_upgrades(
-        slots,
+        priority_slots,
         data.get("combination_recommendations"),
         upgrade_base_metric,
         metric_unit,
@@ -2919,7 +2965,7 @@ async def render_equipment_rating_image(
         rank_score_text = rank_score_text,
         header_avatar = _rating_avatar(),
         header_summary = {
-            **_prepare_header_summary(summary_view, slots),
+            **_prepare_header_summary(summary_view, priority_slots),
             "title": (
                 f"{kungfu.name}·{summary_view['realm']['cert_name']}"
                 if kungfu.name else summary_view["realm"]["cert_name"]
@@ -2943,6 +2989,7 @@ async def render_equipment_rating_image(
         tank_vitality_conversion = _prepare_tank_vitality_conversion(summary, kungfu),
         distribution = _prepare_distribution_view(meta.get("kungfu_id")),
         slots = slots,
+        weapon_group = weapon_group,
         talents = _prepare_talents(talent_ids),
         warnings = data.get("warnings", []),
         chips = [chip for chip in chips if chip],
