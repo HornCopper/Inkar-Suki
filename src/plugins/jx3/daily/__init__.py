@@ -21,10 +21,10 @@ async def run_at_8_30():
     msg = "早安！音卡为您送上今天的日常：\n" + msg
     await send_subscribe("日常", msg)
 
-@scheduler.scheduled_job("cron", hour = "19", minute = "30")
+@scheduler.scheduled_job("cron", hour = "19", minute = "0")
 async def boss():
     if datetime.date.today().weekday() in [2, 4]:
-        activity = "世界BOSS（主20:00/分20:05）"
+        activity = "世界BOSS（主线19:30/峥嵘19:35/振武19:40）"
     else:
         return
     msg = activity + "即将开始，请提前到达对应地图等待吧！"
