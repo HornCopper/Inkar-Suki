@@ -60,6 +60,11 @@ class GroupMessageClaims:
     def finish_official(self, token: str) -> bool:
         # 令牌同时区分新旧窗口，旧等待任务不能认领后来新建的同内容消息。
         with self.identities.connect() as conn:
+            pending = conn.execute(
+                "SELECT 1 FROM qq_group_message_claims WHERE token = ? AND owner IS NULL", (token,),
+            ).fetchone()
+            if pending is None:
+                return False
             return conn.execute(
                 "UPDATE qq_group_message_claims SET owner = 'official' WHERE token = ? AND owner IS NULL", (token,),
             ).rowcount == 1

@@ -1,3 +1,4 @@
+import asyncio
 import time
 
 from nonebot import get_bots
@@ -147,7 +148,7 @@ async def deliver_notices():
     for bot in list(get_bots().values()):
         if isinstance(bot, QQBot):
             for _ in range(20):
-                row = requests.claim_result_notice(bot.self_id)
+                row = await asyncio.to_thread(requests.claim_result_notice, bot.self_id)
                 if row is None:
                     break
                 member = row["member_openid"] or requests.identities.lookup(
@@ -162,12 +163,12 @@ async def deliver_notices():
                 # 每次领取都使用独立投递键，失败后的重试不会被主动消息去重吞掉。
                 if await push.send(message, "", markdown = bool(member), fallback_message = fallback if member else None,
                                    delivery_key = f"group-binding:{row['id']}:{row['next_delivery']}"):
-                    requests.delivered(row["id"], row["status"])
+                    await asyncio.to_thread(requests.delivered, row["id"], row["status"])
             continue
         if not isinstance(bot, Bot):
             continue
         for _ in range(20):
-            row = requests.claim_notice(bot.self_id, bot_groups)
+            row = await asyncio.to_thread(requests.claim_notice, bot.self_id, bot_groups)
             if row is None:
                 break
             number = row["id"]
@@ -182,7 +183,7 @@ async def deliver_notices():
             except AdapterException:
                 logger.warning("群绑定通知发送失败，将重试")
             else:
-                requests.delivered(number, row["status"])
+                await asyncio.to_thread(requests.delivered, number, row["status"])
 
 
 group_bindings()

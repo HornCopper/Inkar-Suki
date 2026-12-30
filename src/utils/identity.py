@@ -62,23 +62,27 @@ class IdentityStore:
             conn.close()
 
     def identify(self, app_id: str, scope: str, openid: str) -> int:
-        key = (app_id, scope, openid)
         with self.connect() as conn:
+            return self._identify(conn, app_id, scope, openid)
+
+    @staticmethod
+    def _identify(conn: sqlite3.Connection, app_id: str, scope: str, openid: str) -> int:
+        key = (app_id, scope, openid)
+        row = conn.execute(
+            "SELECT id FROM identities WHERE app_id = ? AND scope = ? AND openid = ?", key,
+        ).fetchone()
+        if row:
+            return row[0]
+        seed = json.dumps(key, ensure_ascii = True).encode()
+        for salt in range(100):
+            digest = hashlib.sha256(seed + str(salt).encode()).digest()
+            internal_id = -(int.from_bytes(digest[:8], "big") % ((1 << 62) - 1) + 1)
+            conn.execute("INSERT OR IGNORE INTO identities VALUES (?, ?, ?, ?)", (internal_id, *key))
             row = conn.execute(
                 "SELECT id FROM identities WHERE app_id = ? AND scope = ? AND openid = ?", key,
             ).fetchone()
             if row:
                 return row[0]
-            seed = json.dumps(key, ensure_ascii = True).encode()
-            for salt in range(100):
-                digest = hashlib.sha256(seed + str(salt).encode()).digest()
-                internal_id = -(int.from_bytes(digest[:8], "big") % ((1 << 62) - 1) + 1)
-                conn.execute("INSERT OR IGNORE INTO identities VALUES (?, ?, ?, ?)", (internal_id, *key))
-                row = conn.execute(
-                    "SELECT id FROM identities WHERE app_id = ? AND scope = ? AND openid = ?", key,
-                ).fetchone()
-                if row:
-                    return row[0]
         raise RuntimeError("QQ OpenID 内部 ID 分配失败")
 
     def resolve(self, scope: IdentityScope, identity: int | str) -> int:
@@ -124,28 +128,47 @@ class IdentityStore:
         return f"https://q.qlogo.cn/qqapp/{app_id}/{openid}/100"
 
     def claim_message(self, app_id: str, session: str, message_id: str) -> bool:
-        now = time.time()
         with self.connect() as conn:
-            conn.execute("DELETE FROM incoming WHERE received < ?", (now - 86400,))
-            return conn.execute(
-                "INSERT OR IGNORE INTO incoming VALUES (?, ?, ?, ?)", (app_id, session, message_id, now),
-            ).rowcount == 1
+            return self._claim_message(conn, app_id, session, message_id)
+
+    @staticmethod
+    def _claim_message(conn: sqlite3.Connection, app_id: str, session: str, message_id: str) -> bool:
+        now = time.time()
+        conn.execute("DELETE FROM incoming WHERE received < ?", (now - 86400,))
+        return conn.execute(
+            "INSERT OR IGNORE INTO incoming VALUES (?, ?, ?, ?)", (app_id, session, message_id, now),
+        ).rowcount == 1
+
+    def claim_incoming_message(self, app_id: str, session: str, message_id: str, scope: str, *,
+                               group_openid: str | None, timestamp: float) -> int | None:
+        """在一次提交中记录去重、群状态和兼容消息 ID。"""
+        with self.connect() as conn:
+            if not self._claim_message(conn, app_id, session, message_id):
+                return None
+            if group_openid is not None:
+                self._observe_group(conn, app_id, group_openid, joined = True, allowed = None, timestamp = timestamp)
+            return self._identify(conn, app_id, scope, message_id)
 
     def observe_group(
         self, app_id: str, openid: str, *, joined: bool | None = None,
         allowed: bool | None = None, timestamp: float | None = None,
     ) -> None:
-        """群消息只确认仍在群内，不能覆盖群主动消息开关；旧事件不能覆盖新状态。"""
         timestamp = time.time() if timestamp is None else timestamp
         with self.connect() as conn:
-            conn.execute("INSERT OR IGNORE INTO qq_group_delivery(app_id, openid) VALUES (?, ?)", (app_id, openid))
-            for column, value in (("joined", joined), ("allowed", allowed)):
-                if value is not None:
-                    conn.execute(
-                        f"UPDATE qq_group_delivery SET {column} = ?, {column}_at = ? "
-                        f"WHERE app_id = ? AND openid = ? AND {column}_at <= ?",
-                        (int(value), timestamp, app_id, openid, timestamp),
-                    )
+            self._observe_group(conn, app_id, openid, joined = joined, allowed = allowed, timestamp = timestamp)
+
+    @staticmethod
+    def _observe_group(conn: sqlite3.Connection, app_id: str, openid: str, *, joined: bool | None,
+                       allowed: bool | None, timestamp: float) -> None:
+        """群消息只确认仍在群内，不能覆盖群主动消息开关；旧事件不能覆盖新状态。"""
+        conn.execute("INSERT OR IGNORE INTO qq_group_delivery(app_id, openid) VALUES (?, ?)", (app_id, openid))
+        for column, value in (("joined", joined), ("allowed", allowed)):
+            if value is not None:
+                conn.execute(
+                    f"UPDATE qq_group_delivery SET {column} = ?, {column}_at = ? "
+                    f"WHERE app_id = ? AND openid = ? AND {column}_at <= ?",
+                    (int(value), timestamp, app_id, openid, timestamp),
+                )
 
     def group_delivery_block(self, app_id: str, openid: str) -> str | None:
         with self.connect() as conn:

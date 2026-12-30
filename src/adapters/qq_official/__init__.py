@@ -71,7 +71,11 @@ class QQCompatBot(Bot):
             "role": self.source.author.member_role if self.is_group else "member",
         }
 
-    def build_event(self) -> GroupMessageEvent:
+    @property
+    def message_scope(self) -> str:
+        return f"message:{self.group_id}"
+
+    def build_event(self, message_id: int | None = None) -> GroupMessageEvent:
         original = self.source.get_message()
         file_urls = {attachment.url for attachment in self.source.attachments or [] if is_file_attachment(attachment)}
         unsupported = sorted({segment.type for segment in original if segment.type not in {"text", "image"}
@@ -88,13 +92,15 @@ class QQCompatBot(Bot):
             if text.startswith("/"):
                 # QQ 指令常带 /，仅转换本接入消息，保留 OneBot 原有命令规则。
                 message[0].data["text"] = text[1:].lstrip()
+        if message_id is None:
+            message_id = self.identities.identify(self.app_id, self.message_scope, self.source.id)
         event = GroupMessageEvent(
             time = int(self.timestamp),
             self_id = int(self.self_id),
             post_type = "message",
             message_type = "group",
             sub_type = "normal",
-            message_id = self.identities.identify(self.app_id, f"message:{self.group_id}", self.source.id),
+            message_id = message_id,
             user_id = self.user_id,
             group_id = self.group_id,
             message = message,
@@ -281,10 +287,12 @@ def install_bridge(path: str = "src/data/qq_official.sqlite3", *, coexistence: Q
             raise IgnoredException("Ignore bot-authored QQ group messages")
         if isinstance(event, (C2CMessageCreateEvent, GroupMessageCreateEvent)):
             proxy = QQCompatBot(bot, event, identities)
-            if identities.claim_message(bot.self_id, event.get_session_id(), event.id):
-                if proxy.is_group:
-                    identities.observe_group(bot.self_id, proxy.target, joined=True, timestamp=proxy.timestamp)
-                translated = proxy.build_event()
+            message_id = await asyncio.to_thread(
+                identities.claim_incoming_message, bot.self_id, event.get_session_id(), event.id, proxy.message_scope,
+                group_openid = proxy.target if proxy.is_group else None, timestamp = proxy.timestamp,
+            )
+            if message_id is not None:
+                translated = proxy.build_event(message_id)
                 if translated.message:
                     await handle_event(proxy, translated)
                 for upload in incoming_uploads(proxy):

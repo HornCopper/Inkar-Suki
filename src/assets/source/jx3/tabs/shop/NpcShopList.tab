@@ -1120,7 +1120,7 @@ ShopTemplateID	ShopName	ConfigFile	CanRepair	ScriptName	RequireForceID	PlayerRem
 1216	霸王马场·物资	Craft/horse207.tab			207			其他	
 1217	仙雀梦华裳·珍品	Festival/XianQueMengHuaShang.tab						其他	
 1218	冬至·强化	Festival/Dongzhi_Fumo.tab						其他	1
-1219	元旦-货币·强化	Festival\YuanDan_Currency_Fumo.tab	1					其他	1
+1219	元旦·强化	Festival\YuanDan_Currency_Fumo.tab	1					其他	1
 1220	春节·强化	Festival/Chunjie_Fumo.tab						其他	1
 1221	元宵·强化	Festival/Yuanxiao_Fumo.tab						其他	1
 1222	浪客行·装备	Festival/LangKeXing_Equip.tab	1					装备	1
@@ -1248,7 +1248,7 @@ ShopTemplateID	ShopName	ConfigFile	CanRepair	ScriptName	RequireForceID	PlayerRem
 1348	贺氏商会·物资	Popularity\100th_PQ_HSSH_good.tab	1		189			其他	
 1349	东海丐帮分舵·物资	Popularity\100th_PQ_DHGB_good.tab	1		190			其他	
 1350	私邸宅园入住地契	Scene\PHome_Passport.tab		scripts/Map/家园系统/shop/个人家园资格购买商人.lua		1105		家园其他	
-1351	元旦-货币·佳品	Festival\YuanDan_Limit.tab				1069		其他	1
+1351	元旦·限量	Festival\YuanDan_Limit.tab				1069		其他	1
 1352	冰雪盛会-限量商店	Festival\BingXueShengHui_Limit.tab				1107		其他	
 1353	私邸宅园·鱼苗	Scene\Home_FishFry.tab						家园其他	1
 1354	私邸宅园·鱼苗·誉	Scene\Home_FishFry2.tab						家园其他	

@@ -151,28 +151,29 @@ class GroupBindings:
             return mapping
 
     def claim_notice(self, bot_id: str, bot_groups: tuple[int, ...]):
-        now = int(time.time())
-        placeholders = ",".join("?" for _ in bot_groups) or "NULL"
-        with self.identities.connect() as conn:
-            conn.row_factory = sqlite3.Row
-            conn.execute("BEGIN IMMEDIATE")
-            row = conn.execute(
-                REQUEST_SELECT + f"WHERE r.status = 'pending' AND r.bot_id = ? AND r.user_group IN ({placeholders}) "
-                "AND r.next_delivery BETWEEN 0 AND ? ORDER BY r.next_delivery, r.id LIMIT 1", (bot_id, *bot_groups, now),
-            ).fetchone()
-            if row:
-                conn.execute("UPDATE group_binding_requests SET next_delivery = ? WHERE id = ?", (now + 120, row["id"]))
-            return row
+        if not bot_groups:
+            return None
+        placeholders = ",".join("?" for _ in bot_groups)
+        return self._claim_delivery(
+            f"r.status = 'pending' AND r.bot_id = ? AND r.user_group IN ({placeholders})", (bot_id, *bot_groups),
+        )
 
     def claim_result_notice(self, app_id: str):
+        return self._claim_delivery("r.status IN ('approved', 'rejected') AND g.app_id = ?", (app_id,))
+
+    def _claim_delivery(self, condition: str, params: tuple[str | int, ...]) -> sqlite3.Row | None:
         now = int(time.time())
+        query = REQUEST_SELECT + (
+            f"WHERE {condition} AND r.next_delivery BETWEEN 0 AND ? ORDER BY r.next_delivery, r.id LIMIT 1"
+        )
+        values = (*params, now)
         with self.identities.connect() as conn:
             conn.row_factory = sqlite3.Row
+            # 轮询大多没有待发通知。只有找到候选时才申请写锁，并在锁内重新读取候选。
+            if conn.execute(query, values).fetchone() is None:
+                return None
             conn.execute("BEGIN IMMEDIATE")
-            row = conn.execute(
-                REQUEST_SELECT + "WHERE r.status IN ('approved', 'rejected') AND g.app_id = ? "
-                "AND r.next_delivery BETWEEN 0 AND ? ORDER BY r.next_delivery, r.id LIMIT 1", (app_id, now),
-            ).fetchone()
+            row = conn.execute(query, values).fetchone()
             if row:
                 conn.execute("UPDATE group_binding_requests SET next_delivery = ? WHERE id = ?", (now + 120, row["id"]))
             return row
