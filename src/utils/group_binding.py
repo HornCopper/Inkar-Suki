@@ -159,7 +159,11 @@ class GroupBindings:
         )
 
     def claim_result_notice(self, app_id: str):
-        return self._claim_delivery("r.status IN ('approved', 'rejected') AND g.app_id = ?", (app_id,))
+        return self._claim_delivery(
+            "r.status IN ('approved', 'rejected') AND g.app_id = ? "
+            "AND NOT EXISTS (SELECT 1 FROM qq_group_delivery d WHERE d.app_id = g.app_id "
+            "AND d.openid = g.openid AND (d.joined = 0 OR d.allowed = 0))", (app_id,),
+        )
 
     def _claim_delivery(self, condition: str, params: tuple[str | int, ...]) -> sqlite3.Row | None:
         now = int(time.time())
@@ -182,6 +186,12 @@ class GroupBindings:
         with self.identities.connect() as conn:
             conn.execute("UPDATE group_binding_requests SET next_delivery = -1 WHERE id = ? AND status = ?",
                          (number, status))
+
+    def defer_denied_result_notice(self, number: int, status: str) -> None:
+        retry_at = int(time.time()) + 3600
+        with self.identities.connect() as conn:
+            conn.execute("UPDATE group_binding_requests SET next_delivery = ? WHERE id = ? AND status = ? "
+                         "AND next_delivery BETWEEN 0 AND ?", (retry_at, number, status, retry_at))
 
 
 @cache

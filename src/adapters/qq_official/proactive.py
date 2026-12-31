@@ -2,7 +2,7 @@
 
 import asyncio
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -25,6 +25,7 @@ class GroupPush:
     identities: IdentityStore
     subscribe: str
     is_group: bool = True
+    permission_denied: bool = field(default = False, init = False)
 
     def log(self, reason: str, *, action: str = "跳过推送", level: str = "WARNING", **fields: Any) -> None:
         fields = {"app_id": self.native.self_id, "group_id": self.group_id, "subscribe": self.subscribe, **fields}
@@ -56,6 +57,7 @@ class GroupPush:
 
     async def send(self, message: Message, server: str | None, *, delivery_key: str = "",
                    markdown: bool = False, fallback_message: Message | None = None) -> bool:
+        self.permission_denied = False
         try:
             if markdown and any(part.type != "text" for part in message):
                 self.log("Markdown 推送仅支持纯文字内容")
@@ -106,6 +108,7 @@ class GroupPush:
                             self.native.self_id, self.group_id, self.subscribe, index + 1)
             return True
         except ActionFailed as error:
+            self.permission_denied = error.code == 40034105
             reason = {
                 11253: "官方接口没有访问权限", 304064: "主动订阅消息未授权",
                 40034100: "官方主动消息频控或配额限制", 40034101: "机器人不是该群成员",
@@ -114,7 +117,7 @@ class GroupPush:
                 40054010: "官方拒绝消息中的 URL，需检查应用链接权限",
             }.get(error.code, "官方主动消息接口拒绝发送")
             self.log(reason, action="推送失败", code=error.code, status=error.status_code)
-            if markdown and fallback_message is not None:
+            if markdown and fallback_message is not None and not self.permission_denied:
                 self.log("Markdown 被官方拒绝，改发普通文字", action="改发通知", level="INFO")
                 return await self.send(fallback_message, server, delivery_key=delivery_key)
         except Exception as error:

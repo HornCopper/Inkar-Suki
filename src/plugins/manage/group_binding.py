@@ -164,6 +164,8 @@ async def deliver_notices():
                 if await push.send(message, "", markdown = bool(member), fallback_message = fallback if member else None,
                                    delivery_key = f"group-binding:{row['id']}:{row['next_delivery']}"):
                     await asyncio.to_thread(requests.delivered, row["id"], row["status"])
+                elif push.permission_denied:
+                    await asyncio.to_thread(requests.defer_denied_result_notice, row["id"], row["status"])
             continue
         if not isinstance(bot, Bot):
             continue
