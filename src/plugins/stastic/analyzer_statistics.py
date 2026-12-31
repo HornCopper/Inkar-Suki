@@ -34,6 +34,7 @@ ANALYZER_PREFIXES = (
     "SCY-",
     "SCF-",
     "TCS-",
+    "AWE-",
 )
 
 def _day_start(value: datetime) -> datetime:

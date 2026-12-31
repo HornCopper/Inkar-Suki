@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Any, cast, Callable
 from jinja2 import Template
-from nonebot import on_notice
+from nonebot import on_message, on_notice
 from nonebot.log import logger
 from nonebot.params import CommandArg, Arg, RawCommand
 from nonebot.typing import T_State
@@ -20,6 +20,7 @@ from src.utils.generate import generate
 from src.utils.file import read, write
 from src.utils.database import logs_db
 from src.utils.database.classes import AnalyzerUsage
+from src.utils.database.operation import get_group_settings
 from src.utils.database.player import search_player
 from src.utils.database.attributes import JX3PlayerAttribute
 from src.utils.permission import check_permission, denied
@@ -52,26 +53,15 @@ from .traverse import (
     request_equipment_ratings,
     save_rating_cache,
 )
-from .rdps import BLACalculator, TRDCalculator
 from .asc_analysis import ASCAnalyze
 from .jcl_analyze import (
-    CQCAnalyze,
     FALAnalyze,
-    YXCAnalyze,
     TCSAnalyze,
     RODAnalyze,
-    DPSAnalyze,
     CALAnalyze,
-    ASNAnalyze,
-    THRAnalyze,
-    THFAnalyze,
-    LGZAnalyze,
-    LNNAnalyze,
-    LNXAnalyze,
-    QJDAnalyze,
-    QJHAnalyze,
     SCYAnalyze,
     SCFAnalyze,
+    AWEAnalyze,
 )
 from ._template import calculator_timeline_template, custom_loop_help_template
 
@@ -121,38 +111,26 @@ PUBLIC_LOOP_CONFIG_PERMISSION_NODE = "jx3.calculator.public_loop.config"
 CALCULATOR_LOOP_RENAME_OTHER_PERMISSION_NODE = "jx3.calculator.loop.rename_other"
 
 RD_ANALYSIS_SUPPORT_TEXT = (
-    "当前 RD 分析支持通过上传群文件或 QQ 官 Bot 私聊文件触发：\n"
-    "【BLA-】单 BOSS 全程 RHPS+RDPS 分析（powered by 剑三警长）\n"
-    "【TRD-】唐怀仁 P1 阶段 RDPS 分析（powered by 剑三警长）\n"
-    "文件名格式：<前缀>YYYY-MM-DD-HH-MM-SS-<副本名>(副本ID)-<首领名>(首领ID).jcl\n"
-    "示例：TRD-2026-05-18-20-52-10-25人英雄阆风悬城(795)-须罗巨傀(137175).jcl\n"
-    "使用方式：先发送「偏好 JCL分析 启用」，再把符合格式的 .jcl 文件上传到群文件或 QQ 官 Bot 私聊。"
+    "BLA 和 TRD 分析暂未开放。发送「JCL分析」可查看当前可用的分析类型。"
 )
 
+JCL_ANALYZERS = {
+    "FAL-": ("通用 · 开怪记录（前 3 次攻击）", FALAnalyze),
+    "TCS-": ("田承嗣 · 分轮承疗与巨剑伤害", TCSAnalyze),
+    "ROD-": ("通用 · 重伤记录", RODAnalyze),
+    "ASC-": ("阿史那承庆 · 聚邪凝渊点位与承伤", ASCAnalyze),
+    "SCY-": ("史朝义 · 拔剑记录", SCYAnalyze),
+    "SCF-": ("史朝义 · P3 翅膀与碎片", SCFAnalyze),
+    "AWE-": ("安婉儿 · P1.5 化解伤害", AWEAnalyze),
+}
+JCL_ANALYSIS_CHOICES = {str(index): prefix for index, prefix in enumerate(JCL_ANALYZERS, 1)}
+
 JCL_ANALYSIS_HELP_TEXT = (
-    "【Inkar Suki JCL分析简短说明】\n"
-    "使用前请先发送「偏好 JCL分析 启用」，默认禁用时上传文件只会收到警告，不执行分析。\n"
+    "【Inkar Suki JCL分析】\n"
+    "战斗前请勾选茗伊战斗事件记录（见图）。给 .jcl 文件名加上对应前缀后，上传到群聊或 QQ 官 Bot 私聊即可分析。\n"
+    "群内发送「订阅 JCL分析」后，上传没有可用前缀的 .jcl 文件也会收到分析菜单。上传者回复编号开始分析，回复其他内容取消。\n"
     "匿名分析默认开启，匿名结果不进入排行榜；发送「偏好 匿名分析 关闭」可使用实名分析并参与排行。\n"
-    "音卡可以通过JCL分析副本战斗时各种情况，需在打之前勾选茗伊战斗事件记录（见图片），不同的前缀有不同的效果，前缀直接在文件名前方加上后直接上传至有音卡的群或 QQ 官 Bot 私聊\n\n"
-    "【BLA-】 单BOSS 全程 RHPS+RDPS分析（powered by 剑三警长）\n"
-    "【LNN-】鲁念雪 衡鹊在 BOSS 读条前被击杀的轮次与伤害明细\n"
-    "【LNX-】鲁念雪 每阶段减伤/治疗/化解贡献统计\n"
-    "【QJD-】千机源枢 藤蔓旁机卒每轮打断情况\n"
-    "【SCY-】史朝义 每把剑的拔剑成功与未拔出记录\n"
-    "【SCF-】史朝义 P3 每轮领取翅膀的玩家与碎片层数\n"
-    "【ASN-】阿史那承庆 QTE计数+死侍HPS统计\n"
-    "【ASC-】阿史那承庆 聚邪每轮点位、各圈承伤名单与成败\n"
-    "【THR-】唐怀仁P1 DPS统计+榜单\n"
-    "【TRD-】唐怀仁 P1 阶段 RDPS 分析（powered by 剑三警长）\n"
-    "裁剪区间：开始战斗-BOSS喊话\n"
-    "【THF-】唐怀仁P3 DPS统计\n"
-    "裁剪区间：毁灭读条-叶鸦出现\n"
-    "【LGZ-】柳公子传功记录\n"
-    "【FAL-】前三次攻击记录，用于查开怪，尤其是阿里曼幻身的圣柱\n"
-    "【YXC-】尹雪尘承伤统计，注意只会记录每个玩家的有效而非全部治疗\n"
-    "【TCS-】田承嗣 分轮T承疗与巨剑伤害统计；两轮成功拔剑自动入巨剑榜\n"
-    "【ROD-】重伤记录统计\n"
-    "注意，复制同目录的文件会有“ - 副本”后缀，需要删掉。"
+    "\n" + "\n".join(f"【{prefix}】{label}" for prefix, (label, _) in JCL_ANALYZERS.items())
 )
 JCL_ANALYSIS_HELP_IMAGE_PATH = build_path(
     ASSETS,
@@ -3031,14 +3009,6 @@ async def _(event: GroupMessageEvent, args: Message = CommandArg()):
         await remove_all_calculator_loop_matcher.finish(f"已删除 {kungfu.name or query} 的全部自定义循环！")
     await remove_all_calculator_loop_matcher.finish("循环删除失败！" + str(result.get("msg", "")))
 
-def check_jcl_name(filename: str, prefix: str) -> bool:
-    if not filename.startswith(prefix):
-        return False
-    pattern = re.compile(
-        r"^\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-[\u4e00-\u9fff·\d]+(?:\(\d+\))?-[\u4e00-\u9fff·\d]+(?:\(\d+\))?\.jcl$",
-    )
-    return bool(pattern.match(filename[4:]))
-
 jcl_equipment_import_lock = asyncio.Lock()
 
 def _save_jcl_equipment(instance: JX3PlayerAttribute) -> None:
@@ -3068,103 +3038,114 @@ async def _import_jcl_equipment(url: str) -> tuple[int, int]:
                 )
     return saved, failed
 
+async def _run_jcl_analysis(
+    bot: Bot, upload_bot: Bot, event: GroupUploadNoticeEvent, prefix: str, analyzer: Callable,
+) -> None:
+    try:
+        logs_db.save(AnalyzerUsage(prefix = prefix, timestamp = Time().raw_time))
+    except Exception:
+        logger.exception(f"分析器使用统计写入失败：{prefix}")
+
+    is_anonymous = Preference(event.user_id).setting("匿名分析") == "开启"
+    url = getattr(event.file, "url", None)
+    if not url:
+        file_data = await upload_bot.call_api(
+            "get_group_file_url",
+            group_id = event.group_id,
+            file_id = event.file.id,
+            bus_id = event.file.busid,
+        )
+        url = file_data["url"]
+
+    equipment_import_task = asyncio.create_task(_import_jcl_equipment(url))
+    try:
+        image = await analyzer(event.file.name.removeprefix(prefix), url, is_anonymous, event.user_id)
+        await bot.send_group_msg(group_id = event.group_id, message = Message(image))
+    except json.decoder.JSONDecodeError:
+        await bot.send_group_msg(group_id = event.group_id, message = "啊哦，音卡的服务器目前似乎暂时有些小问题，请稍后再使用JCL分析？")
+    finally:
+        try:
+            saved, failed = await equipment_import_task
+            logger.info(f"JCL 本地装备导入完成：成功 {saved} 条，失败 {failed} 条")
+        except Exception as exc:
+            logger.warning(f"JCL 本地装备导入失败：{exc}")
+
+pending_jcl_uploads: dict[tuple[int, int], tuple[Bot, GroupUploadNoticeEvent, asyncio.TimerHandle]] = {}
+
+def _clear_pending_jcl_upload(group_id: int, user_id: int) -> None:
+    pending = pending_jcl_uploads.pop((group_id, user_id), None)
+    if pending is not None:
+        pending[2].cancel()
+
+def _is_same_jcl_upload_message(message: Message, upload: GroupUploadNoticeEvent) -> bool:
+    # NapCat 会把同一份群文件同时上报为上传通知和单独的文件消息。
+    if len(message) != 1 or message[0].type != "file":
+        return False
+    file = message[0].data
+    return file.get("file_id") == upload.file.id or (
+        file.get("file") == upload.file.name and str(file.get("file_size")) == str(upload.file.size)
+    )
+
 jcl_upload_matcher = allow_official_private(on_notice(priority = 5))
+jcl_selection_matcher = on_message(priority = 4, block = False)
 
 @jcl_upload_matcher.handle()
-async def _(bot: Bot, event: GroupUploadNoticeEvent):
-    analyzer: Callable | None = None
-    # if check_jcl_name(event.file.name, "BLA-"):
-    #     analyzer = BLACalculator
-    # if check_jcl_name(event.file.name, "TRD-"):
-    #     analyzer = TRDCalculator
-    # if check_jcl_name(event.file.name, "CQC-"):
-    #     analyzer = CQCAnalyze
-    if check_jcl_name(event.file.name, "FAL-"):
-        analyzer = FALAnalyze
-    # elif check_jcl_name(event.file.name, "YXC-"):
-    #     analyzer = YXCAnalyze
-    elif check_jcl_name(event.file.name, "TCS-"):
-        analyzer = TCSAnalyze
-    elif check_jcl_name(event.file.name, "ROD-"):
-        analyzer = RODAnalyze
-    # elif check_jcl_name(event.file.name, "DPS-"):
-    #     analyzer = DPSAnalyze
-    elif event.file.name.startswith("CAL-"):
-        analyzer = CALAnalyze
-    # elif check_jcl_name(event.file.name, "ASN-"):
-    #     analyzer = ASNAnalyze
-    elif check_jcl_name(event.file.name, "ASC-"):
-        analyzer = ASCAnalyze
-    # elif check_jcl_name(event.file.name, "THR-"):
-    #     analyzer = THRAnalyze
-    # elif check_jcl_name(event.file.name, "THF-"):
-    #     analyzer = THFAnalyze
-    # elif check_jcl_name(event.file.name, "LGZ-"):
-    #     analyzer = LGZAnalyze
-    # elif check_jcl_name(event.file.name, "LNN-"):
-    #     analyzer = LNNAnalyze
-    # elif check_jcl_name(event.file.name, "LNX-"):
-    #     analyzer = LNXAnalyze
-    # elif check_jcl_name(event.file.name, "QJD-"):
-    #     analyzer = QJDAnalyze
-    elif check_jcl_name(event.file.name, "SCY-"):
-        analyzer = SCYAnalyze
-    elif check_jcl_name(event.file.name, "SCF-"):
-        analyzer = SCFAnalyze
-    # elif check_jcl_name(event.file.name, "QJH-"):
-    # 由于某位花间玩家的强烈抗议
-    # elif check_jcl_name(event.file.name, "QJV-"):
-    #     analyzer = QJHAnalyze
-    else:
+async def _handle_jcl_upload(bot: Bot, event: GroupUploadNoticeEvent):
+    is_private = getattr(event, "qq_official_private", False)
+    if not is_private:
+        _clear_pending_jcl_upload(event.group_id, event.user_id)
+    if not event.file.name.endswith(".jcl"):
         return
 
-    preferences = Preference(event.user_id, "", "")
-    # if preferences.setting("JCL分析") != "启用":
-    if False:
-        await bot.send_group_msg(
-            group_id = event.group_id,
-            message = "警告：您尚未启用 JCL 分析，本次分析已拦截。\n"
-                      "JCL 分析仅供部分机制上的处理，默认为匿名分析，且未收集数据。\n"
-                      "如需使用，请发送「偏好 JCL分析 启用」后重新上传文件。\n如需记录，请在获得全部队友同意后发送「偏好 匿名分析 关闭」后重新上传文件。",
-        )
+    prefix = event.file.name[:4]
+    if prefix == "CAL-":
+        await _run_jcl_analysis(bot, bot, event, prefix, CALAnalyze)
+        return
+    if prefix in JCL_ANALYZERS:
+        await _run_jcl_analysis(bot, bot, event, prefix, JCL_ANALYZERS[prefix][1])
+        return
+    if is_private or "JCL分析" not in get_group_settings(event.group_id, "additions"):
         return
 
-    analyzer_prefix = event.file.name[:4]
+    key = (event.group_id, event.user_id)
+    expiry = asyncio.get_running_loop().call_later(
+        bot.config.session_expire_timeout.total_seconds(), pending_jcl_uploads.pop, key, None,
+    )
+    pending = (bot, event, expiry)
+    pending_jcl_uploads[key] = pending
+    choices = [f"{number}. {JCL_ANALYZERS[prefix][0]}" for number, prefix in JCL_ANALYSIS_CHOICES.items()]
+    prompt = "\n".join([
+        " 请选择 JCL 分析类型",
+        f"待分析文件「{event.file.name}」",
+        "",
+        *choices,
+        "",
+        "回复对应序号开始分析，发送其他内容取消。",
+    ])
     try:
-        logs_db.save(
-            AnalyzerUsage(
-                prefix = analyzer_prefix,
-                timestamp = Time().raw_time,
-            ),
-        )
-    except Exception:
-        logger.exception(f"分析器使用统计写入失败：{analyzer_prefix}")
+        await bot.send_group_msg(group_id = event.group_id, message = ms.at(event.user_id) + ms.text(prompt))
+    except (Exception, asyncio.CancelledError):
+        if pending_jcl_uploads.get(key) is pending:
+            _clear_pending_jcl_upload(*key)
+        raise
 
-    if analyzer is not None:
-        anonymous_preference = preferences.setting("匿名分析")
-        is_anonymous = anonymous_preference == "开启"
-        try:
-            url = event.model_dump()["file"]["url"]
-        except KeyError:
-            file_id = event.model_dump()["file"]["id"]
-            bus_id = event.model_dump()["file"]["busid"]
-            file_data = await bot.call_api(
-                "get_group_file_url",
-                group_id = event.group_id,
-                file_id = file_id,
-                bus_id = bus_id,
-            )
-            url = file_data["url"]
-        equipment_import_task = asyncio.create_task(_import_jcl_equipment(url))
-        try:
-            try:
-                image = await analyzer(event.file.name[4:], url, is_anonymous, event.user_id)
-                await bot.send_group_msg(group_id = event.group_id, message = Message(image))
-            except json.decoder.JSONDecodeError:
-                await bot.send_group_msg(group_id = event.group_id, message = "啊哦，音卡的服务器目前似乎暂时有些小问题，请稍后再使用JCL分析？")
-        finally:
-            try:
-                saved, failed = await equipment_import_task
-                logger.info(f"JCL 本地装备导入完成：成功 {saved} 条，失败 {failed} 条")
-            except Exception as exc:
-                logger.warning(f"JCL 本地装备导入失败：{exc}")
+@jcl_selection_matcher.handle()
+async def _handle_jcl_selection(bot: Bot, event: GroupMessageEvent, matcher: Matcher):
+    if event.message_type != "group":
+        return
+    key = (event.group_id, event.user_id)
+    pending = pending_jcl_uploads.get(key)
+    if pending is None:
+        return
+    upload_bot, upload, _ = pending
+    if _is_same_jcl_upload_message(event.message, upload):
+        return
+    _clear_pending_jcl_upload(*key)
+
+    prefix = JCL_ANALYSIS_CHOICES.get(str(event.message).strip())
+    if (prefix is None or getattr(event, "qq_official_has_attachment", False)
+            or "JCL分析" not in get_group_settings(event.group_id, "additions")):
+        await matcher.finish("已取消本次 JCL 分析。")
+
+    matcher.stop_propagation()
+    await _run_jcl_analysis(bot, upload_bot, upload, prefix, JCL_ANALYZERS[prefix][1])

@@ -111,6 +111,7 @@ class QQCompatBot(Bot):
             sender = self.sender_info(),
             to_me = self.source.is_tome(),
             qq_official = True,
+            qq_official_has_attachment = bool(self.source.attachments),
             private_command_proxy = True,
         )
         if not self.is_group:

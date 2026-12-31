@@ -3,7 +3,7 @@ from collections import defaultdict
 from html import escape
 import math
 from jinja2 import Template
-from httpx import AsyncClient
+from httpx import AsyncClient, HTTPError
 
 from src.config import Config
 from src.const.path import ASSETS, TEMPLATES
@@ -2234,6 +2234,57 @@ async def THFAnalyze(file_name: str, url: str, anonymous: bool = False, user_id:
     )
     dps_image = await generate(html, ".container", segment = True)
     return dps_image
+
+async def AWEAnalyze(file_name: str, url: str, anonymous: bool = False, user_id: int = 0):
+    try:
+        async with AsyncClient(verify = False) as client:
+            response = await client.post(
+                f"{Config.jx3.api.cqc_url}/awe_analyze",
+                json = {"jcl_url": url, "jcl_name": file_name},
+                timeout = 600,
+            )
+            response.raise_for_status()
+            data = response.json()
+    except HTTPError:
+        return "安婉儿 P1.5 分析服务暂不可用，请稍后再试。"
+
+    if data.get("code") != 200:
+        return data.get("message") or "安婉儿 P1.5 分析失败，请检查 JCL 是否完整。"
+
+    players = data["data"][0]
+    if not players:
+        return "未识别到安婉儿 P1.5 的化解伤害记录。"
+
+    team_damage = sum(player["total_damage"] for player in players.values())
+    top_damage = max(player["total_damage"] for player in players.values())
+    duration = data["battle_time"]
+    row = Template(bla_template_body, autoescape = True)
+    damage_rows = []
+    for player_name, player in players.items():
+        damage = player["total_damage"]
+        name = "匿名玩家" if anonymous else player_name
+        kungfu = Kungfu.with_internel_id(player["kungfu_id"])
+        damage_rows.append(row.render(
+            icon = kungfu.icon,
+            name = f"{name} - {damage / team_damage:.2%}",
+            rdps = f"{damage:,}",
+            display = round(damage / top_damage * 100, 2),
+            color = kungfu.color,
+            percent = f"{player['damage_per_second']:,}",
+        ))
+
+    html = str(SimpleHTML(
+        "jx3",
+        "cqc_dps",
+        title = "Inkar Suki 安婉儿 P1.5 化解伤害统计",
+        battle_time = f"{duration}s | 总 DPS：{int(team_damage / duration):,}",
+        dps_heading = "玩家化解伤害（第一位为总化解伤害，第二位为每秒化解伤害）",
+        dps_stastic = "\n".join(damage_rows),
+        damage_only = True,
+        saohua = get_saohua(),
+        font = ASSETS + "/font/PingFangSC-Semibold.otf",
+    ))
+    return await generate(html, ".container", segment = True)
 
 # Liu Gong Zi
 async def LGZAnalyze(file_name: str, url: str, anonymous: bool = False, user_id: int = 0):

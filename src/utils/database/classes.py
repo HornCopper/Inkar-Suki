@@ -103,7 +103,6 @@ class PersonalSetting(BaseModel):
     ui_color: str = "默认"
     trade: str = "v3"
     serendipity: str = "v3"
-    jcl_analysis: str = "禁用"
     anonymous: str = "开启"
     calculate_source: str = "公用"
     income: str = "无增益"

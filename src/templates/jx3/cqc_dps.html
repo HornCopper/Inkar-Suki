@@ -160,17 +160,19 @@
         <div class="dps-display">阶段战斗时长：{{ battle_time }}</div>
         <div class="content">
             <div class="card">
-                <h3>玩家DPS统计（第一位为总伤害，第二位为每秒伤害）</h3>
+                <h3>{{ dps_heading | default("玩家DPS统计（第一位为总伤害，第二位为每秒伤害）") }}</h3>
                 <div class="skills-list" style="width: 1100px;">
                     {{ dps_stastic }}
                 </div>
             </div>
+            {% if not damage_only %}
             <div class="card">
                 <h3>玩家HPS统计（第一位为总治疗，第二位为每秒治疗）</h3>
                 <div class="skills-list" style="width: 1100px;">
                     {{ hps_stastic }}
                 </div>
             </div>
+            {% endif %}
             <footer class="report-footer">Inkar-Suki: {{ saohua }}</footer>
         </div>
     </div>
