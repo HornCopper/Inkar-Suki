@@ -26,6 +26,7 @@ from src.utils.database.classes import (
     RequestData,
     SerendipityData,
     GroupMessage,
+    GroupMessageRecord,
     RandomAffectionRecord,
     EquipReplacementLog,
     CommandUsage,
@@ -65,10 +66,18 @@ cache_db.auto_migrate(
     GroupMessage(),
 )
 
-# 每条群消息都会按群、成员查找统计记录；同时支持按群查询排行榜。
+# 旧发言记录保留，新增记录按群和时间聚合，并支持按成员归并身份。
 with cache_db.transaction():
+    cache_db.auto_migrate(GroupMessageRecord())
     cache_db.conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_group_message_group_user ON group_message (group_id, user_id)",
+    )
+    cache_db.conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_group_message_record_group_time "
+        "ON group_message_record (group_id, timestamp, user_id)",
+    )
+    cache_db.conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_group_message_record_user ON group_message_record (user_id)",
     )
 
 serendipity_db = Database(build_path(DATA, ["serendipity.db"]))

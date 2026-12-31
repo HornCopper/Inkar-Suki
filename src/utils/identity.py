@@ -16,6 +16,7 @@ IdentityScope = Literal["user", "group"]
 class IdentityStore:
     def __init__(self, path: str | Path):
         self.path = Path(path)
+        self._next_incoming_cleanup = 0.0
         self.path.parent.mkdir(parents = True, exist_ok = True)
         with self.connect() as conn:
             conn.execute(
@@ -131,13 +132,22 @@ class IdentityStore:
         with self.connect() as conn:
             return self._claim_message(conn, app_id, session, message_id)
 
-    @staticmethod
-    def _claim_message(conn: sqlite3.Connection, app_id: str, session: str, message_id: str) -> bool:
+    def _claim_message(self, conn: sqlite3.Connection, app_id: str, session: str, message_id: str) -> bool:
         now = time.time()
-        conn.execute("DELETE FROM incoming WHERE received < ?", (now - 86400,))
-        return conn.execute(
-            "INSERT OR IGNORE INTO incoming VALUES (?, ?, ?, ?)", (app_id, session, message_id, now),
+        expires = now - 86400
+        claimed = conn.execute(
+            "INSERT INTO incoming VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(app_id, session, message_id) DO UPDATE SET received = excluded.received "
+            "WHERE incoming.received < ?", (app_id, session, message_id, now, expires),
         ).rowcount == 1
+        interval = time.monotonic()
+        if interval >= self._next_incoming_cleanup:
+            conn.execute(
+                "DELETE FROM incoming WHERE rowid IN "
+                "(SELECT rowid FROM incoming WHERE received < ? ORDER BY received LIMIT 512)", (expires,),
+            )
+            self._next_incoming_cleanup = interval + 5
+        return claimed
 
     def claim_incoming_message(self, app_id: str, session: str, message_id: str, scope: str, *,
                                group_openid: str | None, timestamp: float) -> int | None:
@@ -146,7 +156,11 @@ class IdentityStore:
             if not self._claim_message(conn, app_id, session, message_id):
                 return None
             if group_openid is not None:
-                self._observe_group(conn, app_id, group_openid, joined = True, allowed = None, timestamp = timestamp)
+                conn.execute(
+                    "INSERT INTO qq_group_delivery(app_id, openid, joined, joined_at) VALUES (?, ?, 1, ?) "
+                    "ON CONFLICT(app_id, openid) DO UPDATE SET joined = 1, joined_at = excluded.joined_at "
+                    "WHERE qq_group_delivery.joined_at <= excluded.joined_at", (app_id, group_openid, timestamp),
+                )
             return self._identify(conn, app_id, scope, message_id)
 
     def observe_group(

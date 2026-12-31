@@ -223,6 +223,12 @@ class GroupMessage(LiteModel):
     user_id: int = 0
     messages: list[MemberMessage] = []
 
+class GroupMessageRecord(LiteModel):
+    TABLE_NAME: ClassVar[str] = "group_message_record"
+    group_id: int = 0
+    user_id: int = 0
+    timestamp: int = 0
+
 class CQCRank(LiteModel):
     TABLE_NAME: ClassVar[str] = "cqc_rank"
     role_name: str = ""

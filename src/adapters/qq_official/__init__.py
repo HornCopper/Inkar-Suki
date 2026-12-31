@@ -2,6 +2,7 @@
 
 import asyncio
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextvars import ContextVar
 from datetime import datetime, timezone
 from typing import Any
@@ -153,8 +154,10 @@ class QQCompatBot(Bot):
         if (check_count and self.sequence >= limit) or time.time() - self.timestamp >= lifetime:
             self.skip("被动回复次数或时间已用完")
 
-    def reply_id(self, result: Any) -> int:
-        return self.identities.identify(self.app_id, "sent-message", result.id) if result.id else 0
+    async def reply_id(self, result: Any) -> int:
+        if not result.id:
+            return 0
+        return await asyncio.to_thread(self.identities.identify, self.app_id, "sent-message", result.id)
 
     async def call_api(self, api: str, **data: Any) -> Any:
         token = _active_api.set(api)
@@ -186,7 +189,7 @@ class QQCompatBot(Bot):
                 source = file_source(data.get("file", ""))
                 self.sequence += 1
                 result = await send_media(self, source, data.get("name", "file.bin"), 4, "", self.sequence)
-            return {"message_id": self.reply_id(result)}
+            return {"message_id": await self.reply_id(result)}
         if api not in {"send_msg", "send_group_msg", "send_private_msg"}:
             return self.skip("接口尚未适配")
         group_send = api == "send_group_msg" or (api == "send_msg" and data.get("message_type") == "group")
@@ -227,7 +230,7 @@ class QQCompatBot(Bot):
                 else:
                     result = await self.native.send_to_c2c(openid = self.target, **kwargs)
                 logger.info(f"QQ 官方回复发送成功：msg_seq={self.sequence}")
-                result_id = self.reply_id(result) or result_id
+                result_id = await self.reply_id(result) or result_id
         return {"message_id": result_id}
 
 
@@ -236,6 +239,8 @@ def install_bridge(path: str = "src/data/qq_official.sqlite3", *, coexistence: Q
     if _installed:
         return
     identities = IdentityStore(path)
+    incoming_executor = ThreadPoolExecutor(max_workers = 1, thread_name_prefix = "qq-incoming")
+    next_ingress_sample = 0.0
     install_command_prefilter()
     if coexistence is not None and coexistence.enabled:
         from .coexistence import install_coexistence
@@ -281,36 +286,52 @@ def install_bridge(path: str = "src/data/qq_official.sqlite3", *, coexistence: Q
                                           matcher = matcher, command = state.get("_prefix", {}).get("raw_command"))
                     raise IgnoredException("Matcher requires an API unavailable on QQ official bots")
 
+    def claim_incoming(bot: QQBot, event: QQIncoming) -> tuple[QQCompatBot, int | None]:
+        proxy = QQCompatBot(bot, event, identities)
+        message_id = identities.claim_incoming_message(
+            bot.self_id, event.get_session_id(), event.id, proxy.message_scope,
+            group_openid = proxy.target if proxy.is_group else None, timestamp = proxy.timestamp,
+        )
+        return proxy, message_id
+
     @event_preprocessor
     async def bridge(bot: QQBot, event: QQEvent) -> None:
+        nonlocal next_ingress_sample
         if isinstance(event, GroupMessageCreateEvent) and event.author.bot:
             raise IgnoredException("Ignore bot-authored QQ group messages")
         if isinstance(event, (C2CMessageCreateEvent, GroupMessageCreateEvent)):
-            proxy = QQCompatBot(bot, event, identities)
-            message_id = await asyncio.to_thread(
-                identities.claim_incoming_message, bot.self_id, event.get_session_id(), event.id, proxy.message_scope,
-                group_openid = proxy.target if proxy.is_group else None, timestamp = proxy.timestamp,
+            received = time.time()
+            started = time.monotonic()
+            proxy, message_id = await asyncio.get_running_loop().run_in_executor(
+                incoming_executor, claim_incoming, bot, event,
             )
             if message_id is not None:
+                checked = time.monotonic()
+                if checked >= next_ingress_sample:
+                    next_ingress_sample = checked + 15
+                    logger.info("QQ 入站延迟采样：网关={}ms，去重和身份解析={}ms",
+                                round(max(0, received - proxy.timestamp) * 1000), round((checked - started) * 1000))
                 translated = proxy.build_event(message_id)
                 if translated.message:
                     await handle_event(proxy, translated)
                 for upload in incoming_uploads(proxy):
                     await handle_event(proxy, upload)
         elif isinstance(event, GroupMemberAddEvent):
-            proxy = QQGroupNoticeBot(bot, event, identities)
-            if identities.claim_message(bot.self_id, "member-add:" + event.group_openid, proxy.delivery_key):
-                identities.observe_group(bot.self_id, proxy.target, joined=True, timestamp=proxy.timestamp)
-                if proxy.can_welcome():
+            proxy = await asyncio.to_thread(QQGroupNoticeBot, bot, event, identities)
+            if await asyncio.to_thread(identities.claim_message, bot.self_id, "member-add:" + event.group_openid, proxy.delivery_key):
+                await asyncio.to_thread(identities.observe_group, bot.self_id, proxy.target, joined=True, timestamp=proxy.timestamp)
+                if await asyncio.to_thread(proxy.can_welcome):
                     await handle_event(proxy, proxy.build_event())
         elif isinstance(event, (GroupAddRobotEvent, GroupDelRobotEvent, GroupMsgReceiveEvent, GroupMsgRejectEvent)):
-            raw_group = identities.identify(bot.self_id, "group", event.group_openid)
+            raw_group = await asyncio.to_thread(identities.identify, bot.self_id, "group", event.group_openid)
             timestamp = event.timestamp.replace(tzinfo=event.timestamp.tzinfo or timezone.utc).timestamp()
             joined = not isinstance(event, GroupDelRobotEvent) if isinstance(event, (GroupAddRobotEvent, GroupDelRobotEvent)) else None
             allowed = isinstance(event, GroupMsgReceiveEvent) if isinstance(event, (GroupMsgReceiveEvent, GroupMsgRejectEvent)) else None
-            identities.observe_group(bot.self_id, event.group_openid, joined=joined, allowed=allowed, timestamp=timestamp)
+            await asyncio.to_thread(identities.observe_group, bot.self_id, event.group_openid,
+                                    joined=joined, allowed=allowed, timestamp=timestamp)
+            group_id = await asyncio.to_thread(identities.resolve, "group", raw_group)
             logger.info("QQ 官方群推送状态已更新：app_id={!r} group_id={} event_type={!r}",
-                        bot.self_id, identities.resolve("group", raw_group), type(event).__name__)
+                        bot.self_id, group_id, type(event).__name__)
         else:
             event_name = type(event).__name__
             logger.bind(qq_compat=True, action="跳过事件", app_id=bot.self_id, event_type=event_name).warning(
