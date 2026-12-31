@@ -1,5 +1,7 @@
+from concurrent.futures import ThreadPoolExecutor
 from functools import cached_property, lru_cache
 from io import StringIO
+from threading import Lock
 from typing import Literal, Any, cast, overload
 from typing_extensions import Self
 
@@ -9,7 +11,7 @@ from src.const.jx3.kungfu import Kungfu
 from src.const.jx3.server import Server
 from src.utils.database import attribute_db as db
 from src.utils.database.classes import PlayerEquipsCache
-from src.utils.database.tabs import read_tab
+from src.utils.database.tabs import IndexedTab
 from src.utils.network import Request
 from src.utils.jx3api import jx3api_get
 from src.utils.permission import check_group_permission
@@ -56,6 +58,7 @@ import base64
 
 ATTRIBUTE_SYNC_GROUP_PERMISSION = "group.application.attribute_sync"
 ATTRIBUTE_SYNC_URL = "https://www.jx3api.com/calcd/attribute"
+_ATTRIBUTE_EXECUTOR = ThreadPoolExecutor(max_workers = 1, thread_name_prefix = "jx3-attribute")
 
 def normalize_kungfu_id(kungfu_id: int | str) -> int:
     kungfu_id = int(kungfu_id)
@@ -224,71 +227,52 @@ def parse_conditions(input_str: str) -> list[str] | Literal[False]:
     return matches
 
 def init_tab_cache():
-    TabCache._Attrib = read_tab(ASSETS + "/source/jx3/tabs/item/Attrib.tab")
-    TabCache._Custom_Armor = read_tab(ASSETS + "/source/jx3/tabs/item/Custom_Armor.tab")
-    TabCache._Custom_Trinket = read_tab(ASSETS + "/source/jx3/tabs/item/Custom_Trinket.tab")
-    TabCache._Custom_Weapon = read_tab(ASSETS + "/source/jx3/tabs/item/Custom_Weapon.tab")
-    TabCache._Enchant = read_tab(ASSETS + "/source/jx3/tabs/item/Enchant.tab")
-    TabCache._Set = read_tab(ASSETS + "/source/jx3/tabs/item/Set.tab")
-    TabCache._Item = read_tab(ASSETS + "/source/jx3/tabs/item/Item.txt")
-    TabCache._Other = read_tab(ASSETS + "/source/jx3/tabs/item/Other.tab")
-    TabCache._skill = read_tab(ASSETS + "/source/jx3/tabs/skill/Skill.txt")
-    TabCache._skillevent = read_tab(ASSETS + "/source/jx3/tabs/skill/Skillevent.txt")
+    TabCache.force_init()
 
 class TabDescriptor:
 
-    def __init__(self, name):
-        self.name = name
+    def __init__(self, path: str):
+        self.path = path
+        self.table: IndexedTab | None = None
+        self._lock = Lock()
 
-    def __get__(self, instance, owner):
-        if not hasattr(owner, "_initialized") or not owner._initialized:
-            init_tab_cache()
-            owner._initialized = True
-
-        return getattr(owner, f"_{self.name}")
+    def __get__(self, instance, owner) -> IndexedTab:
+        with self._lock:
+            if self.table is None:
+                self.table = IndexedTab(f"{ASSETS}/source/jx3/tabs/{self.path}")
+            return self.table
 
 class TabCache:
-    Custom_Armor: Any = TabDescriptor("Custom_Armor")
-    Custom_Trinket: Any = TabDescriptor("Custom_Trinket")
-    Custom_Weapon: Any = TabDescriptor("Custom_Weapon")
-    Enchant: Any = TabDescriptor("Enchant")
-    Attrib: Any = TabDescriptor("Attrib")
-    Set: Any = TabDescriptor("Set")
-    Item: Any = TabDescriptor("Item")
-    Other: Any = TabDescriptor("Other")
-    skill: Any = TabDescriptor("skill")
-    skillevent: Any = TabDescriptor("skillevent")
-
-    _initialized = False
-
-    _Custom_Armor: list[list] = []
-    _Custom_Trinket: list[list] = []
-    _Custom_Weapon: list[list] = []
-    _Enchant: list[list] = []
-    _Attrib: list[list] = []
-    _Set: list[list] = []
-    _Item: list[list] = []
-    _Other: list[list] = []
-    _skill: list[list] = []
-    _skillevent: list[list] = []
+    Custom_Armor = TabDescriptor("item/Custom_Armor.tab")
+    Custom_Trinket = TabDescriptor("item/Custom_Trinket.tab")
+    Custom_Weapon = TabDescriptor("item/Custom_Weapon.tab")
+    Enchant = TabDescriptor("item/Enchant.tab")
+    Attrib = TabDescriptor("item/Attrib.tab")
+    Set = TabDescriptor("item/Set.tab")
+    Item = TabDescriptor("item/Item.txt")
+    Other = TabDescriptor("item/Other.tab")
+    skill = TabDescriptor("skill/Skill.txt")
+    skillevent = TabDescriptor("skill/Skillevent.txt")
 
     @classmethod
     def force_init(cls):
         """强制初始化所有 Tab 数据"""
-        init_tab_cache()
-        cls._initialized = True
+        for name, descriptor in vars(cls).items():
+            if isinstance(descriptor, TabDescriptor):
+                getattr(cls, name)
 
     @classmethod
     def is_initialized(cls) -> bool:
         """检查是否已经初始化"""
-        return cls._initialized
+        return all(descriptor.table is not None for descriptor in vars(cls).values()
+                   if isinstance(descriptor, TabDescriptor))
 
     @classmethod
     @lru_cache(maxsize = None)
     def get_icon_for_equip(cls, ui_id: int) -> tuple[int, str]:
-        for each_item in cls.Item:
-            if each_item[0] == str(ui_id):
-                return int(each_item[1] or 1434), each_item[4]
+        item = cls.Item.get(ui_id)
+        if item is not None:
+            return int(item[1] or 1434), item[4]
         raise TabFileMissException(
             f"在 Item.txt 中无法找到 UIID {ui_id} 对应的物品，请检查该 Tab 是否过期！",
         )
@@ -296,9 +280,9 @@ class TabCache:
     @classmethod
     @lru_cache(maxsize = None)
     def get_icon_for_skill(cls, skill_id: int) -> tuple[int, str]:
-        for each_skill in cls.skill:
-            if each_skill[0] == str(skill_id):
-                return int(each_skill[2]), each_skill[11]
+        skill = cls.skill.get(skill_id)
+        if skill is not None:
+            return int(skill[2]), skill[11]
         return (1434, "未知")
 
     @classmethod
@@ -311,9 +295,9 @@ class TabCache:
         else:
             tab_file = cls.Custom_Weapon
 
-        for each_equip in tab_file:
-            if each_equip[0] == str(equip_id):
-                return each_equip
+        equip = tab_file.get(equip_id)
+        if equip is not None:
+            return equip
         raise TabFileMissException(
             f"在 装备库Tab 中无法找到 ID {equip_id} 对应的装备，请检查三个装备库 Tab 是否过期！\n装备库 Tab KEY {tab_key}",
         )
@@ -321,22 +305,13 @@ class TabCache:
     @classmethod
     @lru_cache(maxsize = None)
     def get_attrib(cls, magic_type: int) -> tuple[str, float, float]:
-        for each_attrib in cls.Attrib:
-            if each_attrib[0] == str(magic_type):
-                _min = each_attrib[3]
-                _max = each_attrib[4]
-                if _min == "":
-                    _min = each_attrib[5]
-                if _max == "":
-                    _max = each_attrib[6]
-                if _min == "" or _max == "":
-                    _min = 0
-                    _max = 0
-                return (
-                    each_attrib[2],
-                    float(_min),
-                    float(_max),
-                )
+        attrib = cls.Attrib.get(magic_type)
+        if attrib is not None:
+            minimum = attrib[3] or attrib[5]
+            maximum = attrib[4] or attrib[6]
+            if not minimum or not maximum:
+                return attrib[2], 0.0, 0.0
+            return attrib[2], float(minimum), float(maximum)
         raise TabFileMissException(
             f"在 属性库Tab 中无法找到 ID {magic_type} 对应的属性，请检查 属性库Tab 是否过期！",
         )
@@ -344,9 +319,9 @@ class TabCache:
     @classmethod
     @lru_cache(maxsize = None)
     def get_enchant(cls, enchant_id: int) -> list:
-        for each_enchant in cls.Enchant:
-            if each_enchant[0] == str(enchant_id):
-                return each_enchant
+        enchant = cls.Enchant.get(enchant_id)
+        if enchant is not None:
+            return enchant
         raise TabFileMissException(
             f"在 附魔库Tab 中 无法找到 ID {enchant_id} 对应的附魔，请检查 附魔Tab 是否过期！",
         )
@@ -354,12 +329,11 @@ class TabCache:
     @classmethod
     @lru_cache(maxsize = None)
     def get_colorstone_from_jcl(cls, colorstone_item_index: int) -> tuple[list, int]:
-        for each_other in cls.Other:
-            if each_other[0] == str(colorstone_item_index):
-                ui_id = str(each_other[3])
-                for each_enchant in cls.Enchant:
-                    if each_enchant[2] == ui_id:
-                        return each_enchant, cls.get_icon_for_equip(int(ui_id))[0]
+        for each_other in cls.Other.get_all(colorstone_item_index):
+            ui_id = each_other[3]
+            for each_enchant in cls.Enchant:
+                if each_enchant[2] == ui_id:
+                    return each_enchant, cls.get_icon_for_equip(int(ui_id))[0]
         raise TabFileMissException(
             f"在 附魔库Tab 和 其他物品Tab 中 无法找到 ID {colorstone_item_index} 对应的五彩石，请检查上述 Tab 是否过期！",
         )
@@ -367,9 +341,9 @@ class TabCache:
     @classmethod
     @lru_cache(maxsize = None)
     def get_colorstone_from_enchant(cls, colorstone_item_index: int) -> tuple[list, int]:
-        for each_enchant in cls.Enchant:
-            if each_enchant[0] == str(colorstone_item_index):
-                return each_enchant, cls.get_icon_for_equip(int(each_enchant[2]))[0]
+        enchant = cls.Enchant.get(colorstone_item_index)
+        if enchant is not None:
+            return enchant, cls.get_icon_for_equip(int(enchant[2]))[0]
         raise TabFileMissException(
             f"在 附魔库Tab 中 无法找到 ID {colorstone_item_index} 对应的五彩石，请检查上述 Tab 是否过期！",
         )
@@ -377,37 +351,24 @@ class TabCache:
     @classmethod
     @lru_cache(maxsize = None)
     def get_effect_by_skill_handler_id(cls, skill_handler_id: int) -> str:
-        for each_effect in cls.skillevent:
-            if each_effect[0] == str(skill_handler_id):
-                return parse_skillevent(each_effect[1])
-        return ""
+        effect = cls.skillevent.get(skill_handler_id)
+        return parse_skillevent(effect[1]) if effect is not None else ""
 
     @classmethod
     @lru_cache(maxsize = None)
     def get_set(cls, set_id: int, set_count: int) -> dict[str, float]:
         results = {}
-        for each_set in cls.Set:
-            if each_set[0] == str(set_id):
-                for a in range(1, 8 + 1):
-                    index = a * 4
-                    if (a + 1) <= set_count:
-                        for b in range(1, 4 + 1):
-                            c = index + b - 1
-                            if c >= len(each_set):
-                                break
-                            attrib_key = each_set[c]
-                            if attrib_key == "":
-                                continue
-                            modify_type, param1min, param1max = cls.get_attrib(
-                                attrib_key,
-                            )
-                            if modify_type in ["atInvalid", ""]:
-                                break
-                            if modify_type == "atSkillEventHandler":
-                                continue
-                            results[modify_type] = results.get(modify_type, 0) + float(
-                                param1min,
-                            )
+        for each_set in cls.Set.get_all(set_id):
+            for group in range(1, min(set_count, 9)):
+                index = group * 4
+                for attrib_key in each_set[index:index + 4]:
+                    if not attrib_key:
+                        continue
+                    modify_type, minimum, _ = cls.get_attrib(attrib_key)
+                    if modify_type in ["atInvalid", ""]:
+                        break
+                    if modify_type != "atSkillEventHandler":
+                        results[modify_type] = results.get(modify_type, 0) + minimum
         return results
 
 class Equip:
@@ -1258,7 +1219,9 @@ class JX3PlayerAttribute:
 
     @classmethod
     async def from_jx3api(cls, server: str, name: str, url_require: bool = False, group_id: int = 0) -> None:
-        if not url_require or group_id == 0 or not check_group_permission(group_id, ATTRIBUTE_SYNC_GROUP_PERMISSION):
+        if not url_require or group_id == 0:
+            return None
+        if not await asyncio.to_thread(check_group_permission, group_id, ATTRIBUTE_SYNC_GROUP_PERMISSION):
             return None
         token = Config.jx3.api.token_v2.strip()
         if not Config.jx3.api.enable or not token:
@@ -1324,8 +1287,9 @@ class JX3PlayerAttribute:
                 int(detail["globalId"]),
                 timestamp = timestamp,
             )
-            instance.validate()
-            instance.save()
+            loop = asyncio.get_running_loop()
+            await loop.run_in_executor(_ATTRIBUTE_EXECUTOR, instance.validate)
+            await loop.run_in_executor(_ATTRIBUTE_EXECUTOR, instance.save)
         except Exception:
             # 外部同步失败时保留本地装备，查询继续使用本地记录。
             return None
@@ -1359,7 +1323,7 @@ class JX3PlayerAttribute:
             int(global_role_id),
         )
         try:
-            instance.save()
+            await asyncio.get_running_loop().run_in_executor(_ATTRIBUTE_EXECUTOR, instance.save)
         except Exception:
             return None
 
@@ -1526,6 +1490,12 @@ class JX3PlayerAttribute:
 
     @classmethod
     async def from_database(cls, global_role_id: int, tag: str = "", all: bool = False) -> Self | list[Self] | None:
+        return await asyncio.get_running_loop().run_in_executor(
+            _ATTRIBUTE_EXECUTOR, cls._from_database, global_role_id, tag, all,
+        )
+
+    @classmethod
+    def _from_database(cls, global_role_id: int, tag: str, all: bool) -> Self | list[Self] | None:
         tags = parse_conditions(tag)
         requested_kungfu_id = Kungfu(tag).id
         all_equips: list[PlayerEquipsCache] | Any = db.where_all(
@@ -1689,11 +1659,6 @@ class JX3PlayerAttribute:
         return FinalAttr(cast(dict[str, int], basic_attr), self.kungfu_id).output_attr()
 
     def save(self, *, only_if_newer: bool = False) -> bool:
-        # Keep the read/compare/write sequence atomic across attribute import threads.
-        with db._lock:
-            return self._save(only_if_newer = only_if_newer)
-
-    def _save(self, *, only_if_newer: bool = False) -> bool:
         pretags = {
             "PVE": 0,
             "PVP": 0,
@@ -1708,6 +1673,11 @@ class JX3PlayerAttribute:
                 else:
                     pretags["PVE"] += 1
             self.tag = max(pretags, key = lambda k: pretags[k])
+        # 查表与计算在写入锁之外，读、比较和更新同一记录时再持锁。
+        with db._lock:
+            return self._save(only_if_newer = only_if_newer)
+
+    def _save(self, *, only_if_newer: bool = False) -> bool:
         if self.database_id is not None:
             exist_same_tag_equip = cast(
                 PlayerEquipsCache | None,
