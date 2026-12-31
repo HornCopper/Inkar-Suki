@@ -52,10 +52,14 @@
         }
 
         .u-list {
+            --row-gap: 16px;
+            --line-color: #d8dee3;
+            --line-top: 20px;
+            --line-width: 2px;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            gap: 16px;
+            width: max-content;
+            gap: var(--row-gap);
             margin: 0 auto;
         }
 
@@ -68,6 +72,26 @@
 
         .u-row:nth-of-type(2n) { flex-direction: row-reverse; }
 
+        /* 折线完全放在行外，两端与行内横线一样止于列边缘。 */
+        .u-row:not(:last-child)::after {
+            content: "";
+            position: absolute;
+            box-sizing: border-box;
+            top: var(--line-top);
+            left: 100%;
+            width: 20px;
+            height: calc(100% + var(--row-gap) + var(--line-width));
+            border: var(--line-width) solid var(--line-color);
+            border-left: 0;
+            border-radius: 0 12px 12px 0;
+        }
+
+        .u-row:nth-of-type(2n)::after {
+            left: auto;
+            right: 100%;
+            transform: scaleX(-1);
+        }
+
         .u-column {
             position: relative;
             display: flex;
@@ -78,14 +102,15 @@
 
         .u-column::after {
             position: absolute;
-            top: 20px;
+            top: var(--line-top);
             right: -10px;
             width: 10px;
-            height: 2px;
+            height: var(--line-width);
             content: "";
-            background: #d8dee3;
+            background: var(--line-color);
         }
 
+        .u-row:nth-of-type(2n) .u-column::after { right: auto; left: -10px; }
         .u-column:last-child::after { display: none; }
 
         .u-img {
@@ -126,7 +151,7 @@
         .is-effect .u-index { background: #ad7c35; }
 
         .u-name {
-            max-width: 66px;
+            max-width: 72px;
             margin-top: 5px;
             overflow: hidden;
             color: #3c4953;
@@ -185,7 +210,11 @@
                 <div class="map-subtitle">本周首领与关卡效果路线 · {{ period_info }}</div>
             </div>
         </header>
-        <section class="u-list">{{ table_content }}</section>
+        <section class="u-list">
+            {% for row in table_content | batch(10) %}
+            <div class="u-row">{{ row | join }}</div>
+            {% endfor %}
+        </section>
         <div class="copyright" role="contentinfo">Inkar-Suki: {{ saohua }}</div>
     </main>
 </body>
