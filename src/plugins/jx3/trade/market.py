@@ -1,6 +1,8 @@
 import asyncio
 import datetime
 import re
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 
 from jinja2 import Template
 from typing_extensions import Self
@@ -34,6 +36,7 @@ from ._template import (
 from .items import is_trade_bind_type, search_local_items, search_local_shilian_equips
 
 server_list = list(Server.server_aliases.keys())
+_ITEM_LOOKUP_EXECUTOR = ThreadPoolExecutor(max_workers = 1, thread_name_prefix = "jx3-trade")
 
 def n2i(price: int):
     return coin_to_image(
@@ -169,7 +172,6 @@ class ItemPriceDetail:
         return self.data["price"]
 
 class JX3Trade:
-    _node_data: list[dict] = []
     _daily_data: dict[tuple[str, str], list] = {}
 
     shilian_basic = "无观"
@@ -185,41 +187,43 @@ class JX3Trade:
         attr_keys = shilian_attrs_to_keys(attrs)
         name_prefix = f"{cls.shilian_basic}{location}·{kungfu_type}·"
         # 无观按当前品级筛选，不再使用无修的旧品级分段或品级转换。
-        data = search_local_shilian_equips(name_prefix, quality, attr_keys, has_skill_event = parser.has_skill_event)
+        data = await asyncio.get_running_loop().run_in_executor(
+            _ITEM_LOOKUP_EXECUTOR,
+            partial(search_local_shilian_equips, name_prefix, quality, attr_keys, has_skill_event = parser.has_skill_event),
+        )
         for item in data:
             equipment_attr = {
                 attr["key"]
                 for attr in item["attributes"] if attr["color"] == "green" and attr["key"]
             }
             if set(attr_keys) == equipment_attr:
-                cls._node_data = data
                 item_id: str = item["id"]
-                return cls([item_id], server)
+                return cls([item_id], server, data)
         return "未找到满足条件的装备，请检查该词条后重试！"
 
     @classmethod
     async def common(cls, keyword: str, server: str) -> Self | str:
-        cls._node_data = search_local_items(keyword)
-        if len(cls._node_data) == 0:
+        node_data = await asyncio.get_running_loop().run_in_executor(_ITEM_LOOKUP_EXECUTOR, search_local_items, keyword)
+        if not node_data:
             return "未找到相关物品，请检查后重试！\n若要查询生活技艺与试炼之地产出的精简，请使用「交易行试炼 区服/全服 词条」\n示例：交易行试炼 全服 1280内功会无白字帽子"
         unique = False
         items: list[str] = []
-        for each_item in cls._node_data:
+        for each_item in node_data:
             if each_item["Name"] == keyword and is_trade_bind_type(each_item["BindType"]):
                 unique = True
                 items = [each_item["id"]]
         if not unique:
-            items = [i["id"] for i in cls._node_data if is_trade_bind_type(i["BindType"])]
+            items = [i["id"] for i in node_data if is_trade_bind_type(i["BindType"])]
         checks = await asyncio.gather(*(cls.check_trade(item, server) for item in items))
         items = [item for item, available in zip(items, checks) if available]
-        return cls(items, server)
+        return cls(items, server, node_data)
 
-    def __init__(self, item_id: list[str], server: str):
+    def __init__(self, item_id: list[str], server: str, node_data: list[dict] | None = None):
         self.all_server: bool = server == "全服"
         self.item_id: list[str] = item_id
         self.server = server
 
-        self._node_data = [i for i in self._node_data if is_trade_bind_type(i["BindType"])]
+        self._node_data = [i for i in (node_data or []) if is_trade_bind_type(i["BindType"])]
         self._no_data_items: list[str] = []
         self._no_data_items_muilt_server: dict[str, list] = {s: [] for s in server_list}
         self._next_log = []
